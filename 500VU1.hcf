@@ -1,0 +1,15 @@
+-i
+-byte
+-romwidth 16
+
+.\Debug\500VU1.out
+
+ROMS
+{
+	ROMBoot:	o=0x3E8000 l=0x00E000 files={.\Debug\500VU1.hex}
+}
+
+SECTIONS
+{
+	.cinit, .text, IsrRamfuncs, Cla1Prog, .appvec, .econst, .switch, .const, IQmath
+}

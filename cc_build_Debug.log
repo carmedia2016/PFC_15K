@@ -1,0 +1,76 @@
+-----------------------------  500VU1.pjt - Debug  -----------------------------
+[500VU1_cal.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "500VU1_cal.c"
+
+[500VU1_Cla.asm] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "500VU1_Cla.asm"
+
+[500VU1_initial.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "500VU1_initial.c"
+
+[500VU1_Isr.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "500VU1_Isr.c"
+
+[500VU1_main.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "500VU1_main.c"
+
+[500VU1_start.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "500VU1_start.c"
+
+[500VU1_vAdcTreatment.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "500VU1_vAdcTreatment.c"
+
+[500VU1_warnctrl.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "500VU1_warnctrl.c"
+
+[BOOTSCI.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "BOOTSCI.c"
+"BOOTSCI.c", line 612: warning: nonstandard conversion between pointer to function and pointer to data
+
+[DSP2803x_Comp.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP2803x_Comp.c"
+
+[DSP2803x_CpuTimers.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP2803x_CpuTimers.c"
+
+[DSP2803x_DefaultIsr.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP2803x_DefaultIsr.c"
+
+[DSP2803x_Gpio.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP2803x_Gpio.c"
+
+[DSP2803x_MemCopy.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP2803x_MemCopy.c"
+
+[DSP2803x_PieCtrl.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP2803x_PieCtrl.c"
+
+[DSP2803x_PieVect.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP2803x_PieVect.c"
+
+[DSP2803x_Sci.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP2803x_Sci.c"
+
+[DSP2803x_SciCom.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP2803x_SciCom.c"
+
+[DSP2803x_SysCtrl.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP2803x_SysCtrl.c"
+
+[DSP280x_Adc.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP280x_Adc.c"
+
+[DSP280x_CodeStartBranch.asm] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP280x_CodeStartBranch.asm"
+
+[DSP280x_CSMPasswords.asm] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP280x_CSMPasswords.asm"
+
+[DSP280x_ECap.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP280x_ECap.c"
+
+[DSP280x_EPwm.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP280x_EPwm.c"
+
+[DSP280x_GlobalVariableDefs.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP280x_GlobalVariableDefs.c"
+
+[DSP280x_I2C.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP280x_I2C.c"
+
+[DSP280x_InitPeripherals.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP280x_InitPeripherals.c"
+
+[DSP280x_usDelay.asm] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "DSP280x_usDelay.asm"
+
+[EntryVect.asm] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "EntryVect.asm"
+
+[epromdata.c] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -g -q -pdr -eaasm -fr"F:/LI/PFC/PFC/Debug" -fs"F:/LI/PFC/PFC/Debug" -i"F:/LI/PFC/PFC/include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0 -@"../Debug.lkf" "epromdata.c"
+
+[Linking...] "E:\software\CCStudio_v3.3PLA\C2000\cgtools\bin\cl2000" -@"Debug.lkf"
+<Linking>
+
+hex2000 500VU1.hcf
+fatal error: cannot open input file ".\Debug\500VU1.out": No such file or
+   directory
+
+ProcessBootImage280xx  28035  SciBootLoader_28035_500VU1.hex Debug\500VU1.hex Debug\750VU1.bin
+'ProcessBootImage280xx' 不是内部或外部命令，也不是可运行的程序
+或批处理文件。
+
+Build Complete,
+  0 Errors, 1 Warnings, 0 Remarks.
+  Please view the build output for errors and warnings for any custom steps.

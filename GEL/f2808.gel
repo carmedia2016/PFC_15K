@@ -1,0 +1,2205 @@
+/********************************************************************/
+/* Code Composer Studio supports five reserved GEL functions that   */
+/* automatically get executed if they are defined. They are:        */
+/*                                                                  */
+/* StartUp()              - Executed whenever CCS is invoked        */
+/* OnReset()              - Executed after Debug->Reset CPU         */
+/* OnRestart()            - Executed after Debug->Restart           */
+/* OnPreFileLoaded()      - Executed before File->Load Program      */
+/* OnFileLoaded()         - Executed after File->Load Program       */
+/* modified by lvyougen                                                                 */
+/********************************************************************/
+
+StartUp()
+{
+    GEL_Halt();     /* Halt DSP */
+    GEL_Reset();    /* Reset DSP */
+    /* Initialize F2810 memory map */
+    /*F2810_Memory_Map();*/
+    F2808_Memory_Map();
+    Unlock_CSM();
+    Enable_DFT();
+}
+
+OnReset(int nErrorCode)
+{
+    Unlock_CSM();
+    Enable_DFT();
+}
+
+/* uncomment the function(s) you want Code Composer Studio to execute
+OnRestart(int nErrorCode)
+{
+}
+
+OnPreFileLoaded()
+{
+}
+
+OnFileLoaded(int nErrorCode, int bSymbolsOnly)
+{
+}
+*/
+
+menuitem "Initialize Memory Map";
+
+/*------------------------ F2808 Memory Map ------------------------*/
+/*                                                                  */
+/*   Note: M0M1MAP and VMAP signals tied high on F2808 core         */
+/*                                                                  */
+/*   0x000000 - 0x0007ff   M0/M1 SARAM             (Prog and Data),1k+1k  */
+/*   0x000800 - 0x000fff   Peripheral Frame0 (PF0) (Data only) ,2k     */
+/*   0x006000 - 0x006fff   Peripheral Frame1 (PF1) (Data only) ,4k     */
+/*   0x007000 - 0x007fff   Peripheral Frame2 (PF2) (Data only) ,4k     */
+/*   0x008000 - 0x009fff   L0/L1 SARAM             (Prog and Data) ,8k */
+/*   0x00A000 - 0x00bfff   H0 SARAM                (Prog and Data) ,8k */
+/*   0x3d7800 - 0x3d7fff   OTP                     (Prog and Data) ,1k */
+/*   0x3e8000 - 0x3f7fff   FLASH                   (Prog and Data) 64K */
+/*   0x3f8000 - 0x3f9fff   24x equivalent  L0/L1SARAM  (Prog and Data) ,8K */
+/*   0x3ff000 - 0x3fffff   BOOT ROM     (MPNMC=0)  (Prog and Data)  */
+/*------------------------------------------------------------------*/
+hotmenu F2808_Memory_Map()
+{
+    GEL_MapReset();
+    GEL_MapOn();
+
+    /* Program memory maps */
+    GEL_MapAdd(0x0,0,0x800,1,1);                    /* M0/M1 SARAM  */
+    GEL_MapAdd(0x8000,0,0x2000,1,1);                /* L0/L1 SARAM  */
+    GEL_MapAdd(0xA000,0,0x2000,1,1);              /* H0 SARAM     */
+    GEL_MapAdd(0x3d7800,0,0x800,1,0);               /* OTP          */
+    GEL_MapAdd(0x3e8000,0,0x10000,1,0);             /* FLASH        */
+    GEL_MapAdd(0x3f8000,0,0x2000,1,1);              /* L0/L1 SARAM     */
+    GEL_MapAdd(0x3ff000,0,0x1000,1,0);              /* BOOT ROM     */
+
+    /* Data memory maps */
+    GEL_MapAdd(0x0,1,0x800,1,1);                    /* M0/M1 SARAM  */
+    GEL_MapAdd(0x800,1,0x800,1,1);                  /* PF0          */
+    GEL_MapAdd(0x6000,1,0x1000,1,1);                /* PF1          */
+    GEL_MapAddStr(0x7000,1,0x1000,"R|W|AS2",0);     /* PF2          */
+    GEL_MapAdd(0x8000,1,0x2000,1,1);                /* L0/L1 SARAM  */
+    GEL_MapAdd(0xA000,0,0x2000,1,1);              /* H0 SARAM     */
+    GEL_MapAdd(0x3d7800,1,0x800,1,0);               /* OTP          */
+    GEL_MapAdd(0x3e8000,1,0x10000,1,0);             /* FLASH        */
+    GEL_MapAdd(0x3f8000,1,0x2000,1,1);              /* L0/L1 SARAM     */
+    GEL_MapAdd(0x3ff000,1,0x1000,1,0);              /* BOOT ROM     */
+}
+
+/* Enable DFT read/write for SARAM blocks */ 
+Enable_DFT()
+{
+    *0x950 = 0x0300;    /* M0 */
+    *0x951 = 0x0300;    /* M1 */
+    *0x952 = 0x0300;    /* L0 */
+    *0x953 = 0x0300;    /* L1 */
+    *0x954 = 0x0300;    /* H0 */
+}
+
+menuitem "Watchdog";
+hotmenu Disable_WD()
+{
+    /* Enable WD override */
+    *0x7029 = *0x7029 | 0x0068;
+    *0x7025 = 0x0055; 
+    *0x7025 = 0x00AA;
+}
+
+menuitem "Code Security Module"
+hotmenu Unlock_CSM()
+{
+    /* Read the password locations */
+    XAR0 = *0x3F7FF8;
+    XAR0 = *0x3F7FF9;
+    XAR0 = *0x3F7FFA;
+    XAR0 = *0x3F7FFB;
+    XAR0 = *0x3F7FFC;
+    XAR0 = *0x3F7FFD;
+    XAR0 = *0x3F7FFE;
+    XAR0 = *0x3F7FFF;
+
+    /* Assumes flash is erased */
+    *0xAE0 = 0xFFFF;
+    *0xAE1 = 0xFFFF;
+    *0xAE2 = 0xFFFF;
+    *0xAE3 = 0xFFFF;
+    *0xAE4 = 0xFFFF;
+    *0xAE5 = 0xFFFF;
+    *0xAE6 = 0xFFFF;
+    *0xAE7 = 0xFFFF;
+}
+
+menuitem "Addressing Modes";
+hotmenu C27x_Mode()
+{
+    AMODE = 0;
+    OBJMODE = 0;
+}
+
+hotmenu C28x_Mode()
+{
+    AMODE = 0;
+    OBJMODE = 1;
+}
+
+hotmenu C2xLP_Mode()
+{
+    AMODE = 1;
+    OBJMODE = 1;
+}
+
+/*--------------------------- PLL Ratios ---------------------------*/
+/* The following table describes the PLL clocking ratios (0..10)    */
+/* that are supported if XF_XPLLDIS = 1.                            */
+/*                                                                  */
+/*   Ratio        CLKIN         Description                         */
+/*   -----    --------------    ------------                        */
+/*     0      OSCCLK/2          PLL bypassed                        */
+/*     1      (OSCCLK * 1)/2    10 Mhz for 20 Mhz CLKIN             */
+/*     2      (OSCCLK * 2)/2    20 Mhz for 20 Mhz CLKIN             */
+/*     3      (OSCCLK * 3)/2    30 Mhz for 20 Mhz CLKIN             */
+/*     4      (OSCCLK * 4)/2    40 Mhz for 20 Mhz CLKIN             */
+/*     5      (OSCCLK * 5)/2    50 Mhz for 20 Mhz CLKIN             */
+/*     6      (OSCCLK * 6)/2    60 Mhz for 20 Mhz CLKIN             */
+/*     7      (OSCCLK * 7)/2    70 Mhz for 20 Mhz CLKIN            */
+/*     8      (OSCCLK * 8)/2    80 Mhz for 20 Mhz CLKIN            */
+/*     9      (OSCCLK * 9)/2    90 Mhz for 20 Mhz CLKIN            */
+/*    10      (OSCCLK * 10)/2   100 Mhz for 20 Mhz CLKIN            */
+/********************************************************************/
+menuitem "Set PLL Ratio";
+hotmenu Bypass()
+{
+    *0x7021 = 0;    /* CLKIN = OSCCLK/2, PLL is bypassed */
+    PLL_Wait();
+}
+hotmenu OSCCLK_x1()
+{
+    *0x7021 = 1;    /* CLKIN = (OSCCLK * 1)/2 */
+    PLL_Wait();
+}
+hotmenu OSCCLK_x2()
+{
+    *0x7021 = 2;    /* CLKIN = (OSCCLK * 2)/2 */
+    PLL_Wait();
+}
+hotmenu OSCCLK_x3()
+{
+    *0x7021 = 3;    /* CLKIN = (OSCCLK * 3)/2 */
+    PLL_Wait();
+}
+hotmenu OSCCLK_x4()
+{
+    *0x7021 = 4;    /* CLKIN = (OSCCLK * 4)/2 */
+    PLL_Wait();
+}
+hotmenu OSCCLK_x5()
+{
+    *0x7021 = 5;    /* CLKIN = (OSCCLK * 5)/2 */
+    PLL_Wait();
+}
+hotmenu OSCCLK_x6()
+{
+    *0x7021 = 6;    /* CLKIN = (OSCCLK * 6)/2 */
+    PLL_Wait();
+}
+hotmenu OSCCLK_x7()
+{
+    *0x7021 = 7;    /* CLKIN = (OSCCLK * 7)/2 */
+    PLL_Wait();
+}
+hotmenu OSCCLK_x8()
+{
+    *0x7021 = 8;    /* CLKIN = (OSCCLK * 8)/2 */
+    PLL_Wait();
+}
+hotmenu OSCCLK_x9()
+{
+    *0x7021 = 9;    /* CLKIN = (OSCCLK * 9)/2 */
+    PLL_Wait();
+}
+hotmenu OSCCLK_x10()
+{
+    *0x7021 = 10;    /* CLKIN = (OSCCLK * 10)/2 */
+    PLL_Wait();
+}
+
+PLL_Wait()
+{
+    int delay = 0;
+    /* Minimum delay for PLL lock is 4096 OSCCLKs cycles. Wait loop */
+    /* may need adjusted depending on speed of host PC.             */
+    while (delay < 10000)
+    {
+        delay += 1;
+    }
+}
+
+/********************************************************************/
+/* This GEL file is used to display the symbolic names of the f2810 */
+/* memory mapped registers in the watch window. To view these       */
+/* registers, click on the GEL menu button in Code Composer Studio, */
+/* then select which registers or groups of registers you want to   */
+/* view. They will appear in the watch window under the Watch1 tab. */
+/********************************************************************/
+
+/* Add a space line to the GEL menu */
+menuitem "______________________________________";
+hotmenu _() {}
+
+/********************************************************************/
+/* A/D Converter Registers                                          */
+/********************************************************************/
+menuitem "Watch ADC Registers";
+
+hotmenu All_ADC_Regs()
+{
+    GEL_WatchAdd("*0x7100,x","ADCTRL1");
+    GEL_WatchAdd("*0x7101,x","ADCTRL2");
+    GEL_WatchAdd("*0x7102,x","ADCMAXCONV");
+    GEL_WatchAdd("*0x7103,x","ADCCHSELSEQ1");
+    GEL_WatchAdd("*0x7104,x","ADCCHSELSEQ2");
+    GEL_WatchAdd("*0x7105,x","ADCCHSELSEQ3");
+    GEL_WatchAdd("*0x7106,x","ADCCHSELSEQ4");
+    GEL_WatchAdd("*0x7107,x","ADCASEQSR");
+    GEL_WatchAdd("*0x7108,x","ADCRESULT0");
+    GEL_WatchAdd("*0x7109,x","ADCRESULT1");
+    GEL_WatchAdd("*0x710A,x","ADCRESULT2");
+    GEL_WatchAdd("*0x710B,x","ADCRESULT3");
+    GEL_WatchAdd("*0x710C,x","ADCRESULT4");
+    GEL_WatchAdd("*0x710D,x","ADCRESULT5");
+    GEL_WatchAdd("*0x710E,x","ADCRESULT6");
+    GEL_WatchAdd("*0x710F,x","ADCRESULT7");
+    GEL_WatchAdd("*0x7110,x","ADCRESULT8");
+    GEL_WatchAdd("*0x7111,x","ADCRESULT9");
+    GEL_WatchAdd("*0x7112,x","ADCRESULT10");
+    GEL_WatchAdd("*0x7113,x","ADCRESULT11");
+    GEL_WatchAdd("*0x7114,x","ADCRESULT12");
+    GEL_WatchAdd("*0x7115,x","ADCRESULT13");
+    GEL_WatchAdd("*0x7116,x","ADCRESULT14");
+    GEL_WatchAdd("*0x7117,x","ADCRESULT15");
+    GEL_WatchAdd("*0x7118,x","ADCTRL3");
+    GEL_WatchAdd("*0x7119,x","ADCST");
+    GEL_WatchAdd("*0x711C,x","ADCREFSEL");
+    GEL_WatchAdd("*0x711D,x","ADCOFFTRIM");
+}
+hotmenu ADCTRL1()
+{
+    GEL_WatchAdd("*0x7100,x","ADCTRL1");
+}
+hotmenu ADCTRL2()
+{
+    GEL_WatchAdd("*0x7101,x","ADCTRL2");
+}
+hotmenu ADCMAXCONV()
+{
+    GEL_WatchAdd("*0x7102,x","ADCMAXCONV");
+}
+hotmenu ADCCHSELSEQx_Regs()
+{
+    GEL_WatchAdd("*0x7103,x","ADCCHSELSEQ1");
+    GEL_WatchAdd("*0x7104,x","ADCCHSELSEQ2");
+    GEL_WatchAdd("*0x7105,x","ADCCHSELSEQ3");
+    GEL_WatchAdd("*0x7106,x","ADCCHSELSEQ4");
+}
+hotmenu ADCASEQSR()
+{
+    GEL_WatchAdd("*0x7107,x","ADCASEQSR");
+}
+hotmenu ADCRESULT_0_to_3()
+{
+    GEL_WatchAdd("*0x7108,x","ADCRESULT0");
+    GEL_WatchAdd("*0x7109,x","ADCRESULT1");
+    GEL_WatchAdd("*0x710A,x","ADCRESULT2");
+    GEL_WatchAdd("*0x710B,x","ADCRESULT3");
+}
+hotmenu ADCRESULT_4_to_7()
+{
+    GEL_WatchAdd("*0x710C,x","ADCRESULT4");
+    GEL_WatchAdd("*0x710D,x","ADCRESULT5");
+    GEL_WatchAdd("*0x710E,x","ADCRESULT6");
+    GEL_WatchAdd("*0x710F,x","ADCRESULT7");
+}
+hotmenu ADCRESULT_8_to_11()
+{
+    GEL_WatchAdd("*0x7110,x","ADCRESULT8");
+    GEL_WatchAdd("*0x7111,x","ADCRESULT9");
+    GEL_WatchAdd("*0x7112,x","ADCRESULT10");
+    GEL_WatchAdd("*0x7113,x","ADCRESULT11");
+}
+hotmenu ADCRESULT_12_to_15()
+{
+    GEL_WatchAdd("*0x7114,x","ADCRESULT12");
+    GEL_WatchAdd("*0x7115,x","ADCRESULT13");
+    GEL_WatchAdd("*0x7116,x","ADCRESULT14");
+    GEL_WatchAdd("*0x7117,x","ADCRESULT15");
+}
+hotmenu ADCCTRL3()
+{
+    GEL_WatchAdd("*0x7118,x","ADCTRL3");
+}
+hotmenu ADCST()
+{
+    GEL_WatchAdd("*0x7119,x","ADCST");
+}
+hotmenu ADCREFSEL()
+{
+    GEL_WatchAdd("*0x711C,x","ADCREFSEL");
+}
+hotmenu ADCOFFTRIM()
+{
+    GEL_WatchAdd("*0x711D,x","ADCOFFTRIM");
+}
+
+/********************************************************************/
+/* Clocking and Low-Power Registers                                 */
+/********************************************************************/
+menuitem "Watch Clocking and Low-Power Registers";                    
+
+hotmenu All_Clocking_and_Low_Power_Regs()
+{
+    GEL_WatchAdd("*0x701A,x","HISPCP");
+    GEL_WatchAdd("*0x701B,x","LOSPCP");
+    GEL_WatchAdd("*0x701C,x","PCLKCR");
+    GEL_WatchAdd("*0x701E,x","LPMCR0");
+    GEL_WatchAdd("*0x701F,x","LPMCR1");
+    GEL_WatchAdd("*0x7021,x","PLLCR");
+}
+hotmenu HISPCP()
+{
+    GEL_WatchAdd("*0x701A,x","HISPCP");
+}
+hotmenu LOSPCP()
+{
+    GEL_WatchAdd("*0x701B,x","LOSPCP");
+}
+hotmenu PCLKCR()
+{
+    GEL_WatchAdd("*0x701C,x","PCLKCR");
+}
+hotmenu LPMCR0()
+{
+    GEL_WatchAdd("*0x701E,x","LPMCR0");
+}
+hotmenu LPMCR1()
+{
+    GEL_WatchAdd("*0x701F,x","LPMCR1");
+}
+hotmenu PLLCR()
+{
+    GEL_WatchAdd("*0x7021,x","PLLCR");
+}
+
+/********************************************************************/
+/* Code Security Module Registers                                   */
+/********************************************************************/
+menuitem "Watch Code Security Module Registers";                    
+
+hotmenu CSMSCR()
+{
+    GEL_WatchAdd("*0x0AEF,x","CSMSCR");
+    GEL_WatchAdd("(*0x0AEF>>15)&1,d"," FORCESEC bit");
+    GEL_WatchAdd("(*0x0AEF)&1,d","     SECURE bit");
+}
+hotmenu PWL_Locations()
+{
+    GEL_WatchAdd("*0x3F7FF8,x","PWL0");
+    GEL_WatchAdd("*0x3F7FF9,x","PWL1");
+    GEL_WatchAdd("*0x3F7FFA,x","PWL2");
+    GEL_WatchAdd("*0x3F7FFB,x","PWL3");
+    GEL_WatchAdd("*0x3F7FFC,x","PWL4");
+    GEL_WatchAdd("*0x3F7FFD,x","PWL5");
+    GEL_WatchAdd("*0x3F7FFE,x","PWL6");
+    GEL_WatchAdd("*0x3F7FFF,x","PWL7");
+}
+
+/********************************************************************/
+/* CPU Timer Registers                                              */
+/********************************************************************/
+menuitem "Watch CPU Timer Registers";
+
+hotmenu All_CPU_Timer0_Regs()
+{
+    GEL_WatchAdd("*0x0C00,x","TIMER0TIM");
+    GEL_WatchAdd("*0x0C01,x","TIMER0TIMH");
+    GEL_WatchAdd("*0x0C02,x","TIMER0PRD");
+    GEL_WatchAdd("*0x0C03,x","TIMER0PRDH");
+    GEL_WatchAdd("*0x0C04,x","TIMER0TCR");
+    GEL_WatchAdd("*0x0C06,x","TIMER0TPR");
+    GEL_WatchAdd("*0x0C07,x","TIMER0TPRH");
+}
+hotmenu All_CPU_Timer1_Regs()
+{
+    GEL_WatchAdd("*0x0C08,x","TIMER1TIM");
+    GEL_WatchAdd("*0x0C09,x","TIMER1TIMH");
+    GEL_WatchAdd("*0x0C0A,x","TIMER1PRD");
+    GEL_WatchAdd("*0x0C0B,x","TIMER1PRDH");
+    GEL_WatchAdd("*0x0C0C,x","TIMER1TCR");
+    GEL_WatchAdd("*0x0C0E,x","TIMER1TPR");
+    GEL_WatchAdd("*0x0C0F,x","TIMER1TPRH");
+}
+hotmenu All_CPU_Timer2_Regs()
+{
+    GEL_WatchAdd("*0x0C10,x","TIMER2TIM");
+    GEL_WatchAdd("*0x0C11,x","TIMER2TIMH");
+    GEL_WatchAdd("*0x0C12,x","TIMER2PRD");
+    GEL_WatchAdd("*0x0C13,x","TIMER2PRDH");
+    GEL_WatchAdd("*0x0C14,x","TIMER2TCR");
+    GEL_WatchAdd("*0x0C16,x","TIMER2TPR");
+    GEL_WatchAdd("*0x0C17,x","TIMER2TPRH");
+}
+
+/********************************************************************/
+/* Device Emulation Registers                                       */
+/********************************************************************/
+menuitem "Watch Device Emulation Registers";                    
+
+hotmenu All_Emulation_Regs()
+{
+    GEL_WatchAdd("*(long *)0x0880,x","DEVICECNF");
+    GEL_WatchAdd("*(long *)0x0882,x","DEVICEID");
+    GEL_WatchAdd("*0x0884,x","PROTSTART");
+    GEL_WatchAdd("*0x0885,x","PROTRANGE");
+}
+
+/********************************************************************/
+/* eCANA Registers                                                   */
+/********************************************************************/
+menuitem "Watch eCANA Registers";                    
+
+hotmenu eCANA_Global_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6000,x","CANMEA");
+    GEL_WatchAdd("*(long *)0x6002,x","CANMDA");
+    GEL_WatchAdd("*(long *)0x6004,x","CANTRSA");
+    GEL_WatchAdd("*(long *)0x6006,x","CANTRRA");
+    GEL_WatchAdd("*(long *)0x6008,x","CANTAA");
+    GEL_WatchAdd("*(long *)0x600A,x","CANAAA");
+    GEL_WatchAdd("*(long *)0x600C,x","CANRMPA");
+    GEL_WatchAdd("*(long *)0x600E,x","CANRMLA");
+    GEL_WatchAdd("*(long *)0x6010,x","CANRFPA");
+    GEL_WatchAdd("*(long *)0x6014,x","CANMCA");
+    GEL_WatchAdd("*(long *)0x6016,x","CANBTCA");
+    GEL_WatchAdd("*(long *)0x6018,x","CANESA");
+    GEL_WatchAdd("*(long *)0x601A,x","CANTECA");
+    GEL_WatchAdd("*(long *)0x601C,x","CANRECA");
+    GEL_WatchAdd("*(long *)0x601E,x","CANGIF0A");
+    GEL_WatchAdd("*(long *)0x6020,x","CANGIMA");
+    GEL_WatchAdd("*(long *)0x6022,x","CANGIF1A");
+    GEL_WatchAdd("*(long *)0x6024,x","CANMIMA");
+    GEL_WatchAdd("*(long *)0x6026,x","CANMILA");
+    GEL_WatchAdd("*(long *)0x6028,x","CANOPCA");
+    GEL_WatchAdd("*(long *)0x602A,x","CANTIOCA");
+    GEL_WatchAdd("*(long *)0x602C,x","CANRIOCA");
+    GEL_WatchAdd("*(long *)0x602E,x","CANLNTA");
+    GEL_WatchAdd("*(long *)0x6030,x","CANTOCA");
+    GEL_WatchAdd("*(long *)0x6032,x","CANTOSA");
+}
+hotmenu Mailbox0A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6040,x","LAM0A");
+    GEL_WatchAdd("*(long *)0x6080,x","MOTS0A");
+    GEL_WatchAdd("*(long *)0x60C0,x","MOTO0A");
+    GEL_WatchAdd("*(long *)0x6100,x","MID0A");
+    GEL_WatchAdd("*(long *)0x6102,x","MCF0A");
+    GEL_WatchAdd("*(long *)0x6104,x","MDL0A");
+    GEL_WatchAdd("*(long *)0x6106,x","MDH0A");
+}
+hotmenu Mailbox1A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6042,x","LAM1A");
+    GEL_WatchAdd("*(long *)0x6082,x","MOTS1A");
+    GEL_WatchAdd("*(long *)0x60C2,x","MOTO1A");
+    GEL_WatchAdd("*(long *)0x6108,x","MID1A");
+    GEL_WatchAdd("*(long *)0x610A,x","MCF1A");
+    GEL_WatchAdd("*(long *)0x610C,x","MDL1A");
+    GEL_WatchAdd("*(long *)0x610E,x","MDH1A");
+}
+hotmenu Mailbox2A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6044,x","LAM2A");
+    GEL_WatchAdd("*(long *)0x6084,x","MOTS2A");
+    GEL_WatchAdd("*(long *)0x60C4,x","MOTO2A");
+    GEL_WatchAdd("*(long *)0x6110,x","MID2A");
+    GEL_WatchAdd("*(long *)0x6112,x","MCF2A");
+    GEL_WatchAdd("*(long *)0x6114,x","MDL2A");
+    GEL_WatchAdd("*(long *)0x6116,x","MDH2A");
+}
+hotmenu Mailbox3A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6046,x","LAM3A");
+    GEL_WatchAdd("*(long *)0x6086,x","MOTS3A");
+    GEL_WatchAdd("*(long *)0x60C6,x","MOTO3A");
+    GEL_WatchAdd("*(long *)0x6118,x","MID3A");
+    GEL_WatchAdd("*(long *)0x611A,x","MCF3A");
+    GEL_WatchAdd("*(long *)0x611C,x","MDL3A");
+    GEL_WatchAdd("*(long *)0x611E,x","MDH3A");
+}
+hotmenu Mailbox4A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6048,x","LAM4A");
+    GEL_WatchAdd("*(long *)0x6088,x","MOTS4A");
+    GEL_WatchAdd("*(long *)0x60C8,x","MOTO4A");
+    GEL_WatchAdd("*(long *)0x6120,x","MID4A");
+    GEL_WatchAdd("*(long *)0x6122,x","MCF4A");
+    GEL_WatchAdd("*(long *)0x6124,x","MDL4A");
+    GEL_WatchAdd("*(long *)0x6126,x","MDH4A");
+}
+hotmenu Mailbox5A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x604A,x","LAM5A");
+    GEL_WatchAdd("*(long *)0x608A,x","MOTS5A");
+    GEL_WatchAdd("*(long *)0x60CA,x","MOTO5A");
+    GEL_WatchAdd("*(long *)0x6128,x","MID5A");
+    GEL_WatchAdd("*(long *)0x612A,x","MCF5A");
+    GEL_WatchAdd("*(long *)0x612C,x","MDL5A");
+    GEL_WatchAdd("*(long *)0x612E,x","MDH5A");
+}
+hotmenu Mailbox6A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x604C,x","LAM6A");
+    GEL_WatchAdd("*(long *)0x608C,x","MOTS6A");
+    GEL_WatchAdd("*(long *)0x60CC,x","MOTO6A");
+    GEL_WatchAdd("*(long *)0x6130,x","MID6A");
+    GEL_WatchAdd("*(long *)0x6132,x","MCF6A");
+    GEL_WatchAdd("*(long *)0x6134,x","MDL6A");
+    GEL_WatchAdd("*(long *)0x6136,x","MDH6A");
+}
+hotmenu Mailbox7A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x604E,x","LAM7A");
+    GEL_WatchAdd("*(long *)0x608E,x","MOTS7A");
+    GEL_WatchAdd("*(long *)0x60CE,x","MOTO7A");
+    GEL_WatchAdd("*(long *)0x6138,x","MID7A");
+    GEL_WatchAdd("*(long *)0x613A,x","MCF7A");
+    GEL_WatchAdd("*(long *)0x613C,x","MDL7A");
+    GEL_WatchAdd("*(long *)0x613E,x","MDH7A");
+}
+hotmenu Mailbox8A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6050,x","LAM8A");
+    GEL_WatchAdd("*(long *)0x6090,x","MOTS8A");
+    GEL_WatchAdd("*(long *)0x60D0,x","MOTO8A");
+    GEL_WatchAdd("*(long *)0x6140,x","MID8A");
+    GEL_WatchAdd("*(long *)0x6142,x","MCF8A");
+    GEL_WatchAdd("*(long *)0x6144,x","MDL8A");
+    GEL_WatchAdd("*(long *)0x6146,x","MDH8A");
+}
+hotmenu Mailbox9A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6052,x","LAM9A");
+    GEL_WatchAdd("*(long *)0x6092,x","MOTS9A");
+    GEL_WatchAdd("*(long *)0x60D2,x","MOTO9A");
+    GEL_WatchAdd("*(long *)0x6148,x","MID9A");
+    GEL_WatchAdd("*(long *)0x614A,x","MCF9A");
+    GEL_WatchAdd("*(long *)0x614C,x","MDL9A");
+    GEL_WatchAdd("*(long *)0x614E,x","MDH9A");
+}
+hotmenu Mailbox10A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6054,x","LAM10A");
+    GEL_WatchAdd("*(long *)0x6094,x","MOTS10A");
+    GEL_WatchAdd("*(long *)0x60D4,x","MOTO10A");
+    GEL_WatchAdd("*(long *)0x6150,x","MID10A");
+    GEL_WatchAdd("*(long *)0x6152,x","MCF10A");
+    GEL_WatchAdd("*(long *)0x6154,x","MDL10A");
+    GEL_WatchAdd("*(long *)0x6156,x","MDH10A");
+}
+hotmenu Mailbox11A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6056,x","LAM11A");
+    GEL_WatchAdd("*(long *)0x6096,x","MOTS11A");
+    GEL_WatchAdd("*(long *)0x60D6,x","MOTO11A");
+    GEL_WatchAdd("*(long *)0x6158,x","MID11A");
+    GEL_WatchAdd("*(long *)0x615A,x","MCF11A");
+    GEL_WatchAdd("*(long *)0x615C,x","MDL11A");
+    GEL_WatchAdd("*(long *)0x615E,x","MDH11A");
+}
+hotmenu Mailbox12A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6058,x","LAM12A");
+    GEL_WatchAdd("*(long *)0x6098,x","MOTS12A");
+    GEL_WatchAdd("*(long *)0x60D8,x","MOTO12A");
+    GEL_WatchAdd("*(long *)0x6160,x","MID12A");
+    GEL_WatchAdd("*(long *)0x6162,x","MCF12A");
+    GEL_WatchAdd("*(long *)0x6164,x","MDL12A");
+    GEL_WatchAdd("*(long *)0x6166,x","MDH12A");
+}
+hotmenu Mailbox13A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x605A,x","LAM13A");
+    GEL_WatchAdd("*(long *)0x609A,x","MOTS13A");
+    GEL_WatchAdd("*(long *)0x60DA,x","MOTO13A");
+    GEL_WatchAdd("*(long *)0x6168,x","MID13A");
+    GEL_WatchAdd("*(long *)0x616A,x","MCF13A");
+    GEL_WatchAdd("*(long *)0x616C,x","MDL13A");
+    GEL_WatchAdd("*(long *)0x616E,x","MDH13A");
+}
+hotmenu Mailbox14A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x605C,x","LAM14A");
+    GEL_WatchAdd("*(long *)0x609C,x","MOTS14A");
+    GEL_WatchAdd("*(long *)0x60DC,x","MOTO14A");
+    GEL_WatchAdd("*(long *)0x6170,x","MID14A");
+    GEL_WatchAdd("*(long *)0x6172,x","MCF14A");
+    GEL_WatchAdd("*(long *)0x6174,x","MDL14A");
+    GEL_WatchAdd("*(long *)0x6176,x","MDH14A");
+}
+hotmenu Mailbox15A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x605E,x","LAM15A");
+    GEL_WatchAdd("*(long *)0x609E,x","MOTS15A");
+    GEL_WatchAdd("*(long *)0x60DE,x","MOTO15A");
+    GEL_WatchAdd("*(long *)0x6178,x","MID15A");
+    GEL_WatchAdd("*(long *)0x617A,x","MCF15A");
+    GEL_WatchAdd("*(long *)0x617C,x","MDL15A");
+    GEL_WatchAdd("*(long *)0x617E,x","MDH15A");
+}
+hotmenu Mailbox16A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6060,x","LAM16A");
+    GEL_WatchAdd("*(long *)0x60A0,x","MOTS16A");
+    GEL_WatchAdd("*(long *)0x60E0,x","MOTO16A");
+    GEL_WatchAdd("*(long *)0x6180,x","MID16A");
+    GEL_WatchAdd("*(long *)0x6182,x","MCF16A");
+    GEL_WatchAdd("*(long *)0x6184,x","MDL16A");
+    GEL_WatchAdd("*(long *)0x6186,x","MDH16A");
+}
+hotmenu Mailbox17A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6062,x","LAM17A");
+    GEL_WatchAdd("*(long *)0x60A2,x","MOTS17A");
+    GEL_WatchAdd("*(long *)0x60E2,x","MOTO17A");
+    GEL_WatchAdd("*(long *)0x6188,x","MID17A");
+    GEL_WatchAdd("*(long *)0x618A,x","MCF17A");
+    GEL_WatchAdd("*(long *)0x618C,x","MDL17A");
+    GEL_WatchAdd("*(long *)0x618E,x","MDH17A");
+}
+hotmenu Mailbox18A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6064,x","LAM18A");
+    GEL_WatchAdd("*(long *)0x60A4,x","MOTS18A");
+    GEL_WatchAdd("*(long *)0x60E4,x","MOTO18A");
+    GEL_WatchAdd("*(long *)0x6190,x","MID18A");
+    GEL_WatchAdd("*(long *)0x6192,x","MCF18A");
+    GEL_WatchAdd("*(long *)0x6194,x","MDL18A");
+    GEL_WatchAdd("*(long *)0x6196,x","MDH18A");
+}
+hotmenu Mailbox19A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6066,x","LAM19A");
+    GEL_WatchAdd("*(long *)0x60A6,x","MOTS19A");
+    GEL_WatchAdd("*(long *)0x60E6,x","MOTO19A");
+    GEL_WatchAdd("*(long *)0x6198,x","MID19A");
+    GEL_WatchAdd("*(long *)0x619A,x","MCF19A");
+    GEL_WatchAdd("*(long *)0x619C,x","MDL19A");
+    GEL_WatchAdd("*(long *)0x619E,x","MDH19A");
+}
+hotmenu Mailbox20A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6068,x","LAM20A");
+    GEL_WatchAdd("*(long *)0x60A8,x","MOTS20A");
+    GEL_WatchAdd("*(long *)0x60E8,x","MOTO20A");
+    GEL_WatchAdd("*(long *)0x61A0,x","MID20A");
+    GEL_WatchAdd("*(long *)0x61A2,x","MCF20A");
+    GEL_WatchAdd("*(long *)0x61A4,x","MDL20A");
+    GEL_WatchAdd("*(long *)0x61A6,x","MDH20A");
+}
+hotmenu Mailbox21A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x606A,x","LAM21A");
+    GEL_WatchAdd("*(long *)0x60AA,x","MOTS21A");
+    GEL_WatchAdd("*(long *)0x60EA,x","MOTO21A");
+    GEL_WatchAdd("*(long *)0x61A8,x","MID21A");
+    GEL_WatchAdd("*(long *)0x61AA,x","MCF21A");
+    GEL_WatchAdd("*(long *)0x61AC,x","MDL21A");
+    GEL_WatchAdd("*(long *)0x61AE,x","MDH21A");
+}
+hotmenu Mailbox22A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x606C,x","LAM22A");
+    GEL_WatchAdd("*(long *)0x60AC,x","MOTS22A");
+    GEL_WatchAdd("*(long *)0x60EC,x","MOTO22A");
+    GEL_WatchAdd("*(long *)0x61B0,x","MID22A");
+    GEL_WatchAdd("*(long *)0x61B2,x","MCF22A");
+    GEL_WatchAdd("*(long *)0x61B4,x","MDL22A");
+    GEL_WatchAdd("*(long *)0x61B6,x","MDH22A");
+}
+hotmenu Mailbox23A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x606E,x","LAM23A");
+    GEL_WatchAdd("*(long *)0x60AE,x","MOTS23A");
+    GEL_WatchAdd("*(long *)0x60EE,x","MOTO23A");
+    GEL_WatchAdd("*(long *)0x61B8,x","MID23A");
+    GEL_WatchAdd("*(long *)0x61BA,x","MCF23A");
+    GEL_WatchAdd("*(long *)0x61BC,x","MDL23A");
+    GEL_WatchAdd("*(long *)0x61BE,x","MDH23A");
+}
+hotmenu Mailbox24A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6070,x","LAM24A");
+    GEL_WatchAdd("*(long *)0x60B0,x","MOTS24A");
+    GEL_WatchAdd("*(long *)0x60F0,x","MOTO24A");
+    GEL_WatchAdd("*(long *)0x61C0,x","MID24A");
+    GEL_WatchAdd("*(long *)0x61C2,x","MCF24A");
+    GEL_WatchAdd("*(long *)0x61C4,x","MDL24A");
+    GEL_WatchAdd("*(long *)0x61C6,x","MDH24A");
+}
+hotmenu Mailbox25A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6072,x","LAM25A");
+    GEL_WatchAdd("*(long *)0x60B2,x","MOTS25A");
+    GEL_WatchAdd("*(long *)0x60F2,x","MOTO25A");
+    GEL_WatchAdd("*(long *)0x61C8,x","MID25A");
+    GEL_WatchAdd("*(long *)0x61CA,x","MCF25A");
+    GEL_WatchAdd("*(long *)0x61CC,x","MDL25A");
+    GEL_WatchAdd("*(long *)0x61CE,x","MDH25A");
+}
+hotmenu Mailbox26A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6074,x","LAM26A");
+    GEL_WatchAdd("*(long *)0x60B4,x","MOTS26A");
+    GEL_WatchAdd("*(long *)0x60F4,x","MOTO26A");
+    GEL_WatchAdd("*(long *)0x61D0,x","MID26A");
+    GEL_WatchAdd("*(long *)0x61D2,x","MCF26A");
+    GEL_WatchAdd("*(long *)0x61D4,x","MDL26A");
+    GEL_WatchAdd("*(long *)0x61D6,x","MDH26A");
+}
+hotmenu Mailbox27A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6076,x","LAM27A");
+    GEL_WatchAdd("*(long *)0x60B6,x","MOTS27A");
+    GEL_WatchAdd("*(long *)0x60F6,x","MOTO27A");
+    GEL_WatchAdd("*(long *)0x61D8,x","MID27A");
+    GEL_WatchAdd("*(long *)0x61DA,x","MCF27A");
+    GEL_WatchAdd("*(long *)0x61DC,x","MDL27A");
+    GEL_WatchAdd("*(long *)0x61DE,x","MDH27A");
+}
+hotmenu Mailbox28A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6078,x","LAM28A");
+    GEL_WatchAdd("*(long *)0x60B8,x","MOTS28A");
+    GEL_WatchAdd("*(long *)0x60F8,x","MOTO28A");
+    GEL_WatchAdd("*(long *)0x61E0,x","MID28A");
+    GEL_WatchAdd("*(long *)0x61E2,x","MCF28A");
+    GEL_WatchAdd("*(long *)0x61E4,x","MDL28A");
+    GEL_WatchAdd("*(long *)0x61E6,x","MDH28A");
+}
+hotmenu Mailbox29A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x607A,x","LAM29A");
+    GEL_WatchAdd("*(long *)0x60BA,x","MOTS29A");
+    GEL_WatchAdd("*(long *)0x60FA,x","MOTO29A");
+    GEL_WatchAdd("*(long *)0x61E8,x","MID29A");
+    GEL_WatchAdd("*(long *)0x61EA,x","MCF29A");
+    GEL_WatchAdd("*(long *)0x61EC,x","MDL29A");
+    GEL_WatchAdd("*(long *)0x61EE,x","MDH29A");
+}
+hotmenu Mailbox30A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x607C,x","LAM30A");
+    GEL_WatchAdd("*(long *)0x60BC,x","MOTS30A");
+    GEL_WatchAdd("*(long *)0x60FC,x","MOTO30A");
+    GEL_WatchAdd("*(long *)0x61F0,x","MID30A");
+    GEL_WatchAdd("*(long *)0x61F2,x","MCF30A");
+    GEL_WatchAdd("*(long *)0x61F4,x","MDL30A");
+    GEL_WatchAdd("*(long *)0x61F6,x","MDH30A");
+}
+hotmenu Mailbox31A_Regs()
+{
+    GEL_WatchAdd("*(long *)0x607E,x","LAM31A");
+    GEL_WatchAdd("*(long *)0x60BE,x","MOTS31A");
+    GEL_WatchAdd("*(long *)0x60FE,x","MOTO31A");
+    GEL_WatchAdd("*(long *)0x61F8,x","MID31A");
+    GEL_WatchAdd("*(long *)0x61FA,x","MCF31A");
+    GEL_WatchAdd("*(long *)0x61FC,x","MDL31A");
+    GEL_WatchAdd("*(long *)0x61FE,x","MDH31A");
+}
+/*-----------------------------------------------------------------------*/
+
+/********************************************************************/
+/* eCANB Registers                                                   */
+/********************************************************************/
+menuitem "Watch eCANB Registers";                    
+
+hotmenu eCANB_Global_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6200,x","CANMEB");
+    GEL_WatchAdd("*(long *)0x6202,x","CANMDB");
+    GEL_WatchAdd("*(long *)0x6204,x","CANTRSB");
+    GEL_WatchAdd("*(long *)0x6206,x","CANTRRB");
+    GEL_WatchAdd("*(long *)0x6208,x","CANTAB");
+    GEL_WatchAdd("*(long *)0x620A,x","CANAAB");
+    GEL_WatchAdd("*(long *)0x620C,x","CANRMPB");
+    GEL_WatchAdd("*(long *)0x620E,x","CANRMLB");
+    GEL_WatchAdd("*(long *)0x6210,x","CANRFPB");
+    GEL_WatchAdd("*(long *)0x6214,x","CANMCB");
+    GEL_WatchAdd("*(long *)0x6216,x","CANBTCB");
+    GEL_WatchAdd("*(long *)0x6218,x","CANESB");
+    GEL_WatchAdd("*(long *)0x621A,x","CANTECB");
+    GEL_WatchAdd("*(long *)0x621C,x","CANRECB");
+    GEL_WatchAdd("*(long *)0x621E,x","CANGIF0B");
+    GEL_WatchAdd("*(long *)0x6220,x","CANGIMB");
+    GEL_WatchAdd("*(long *)0x6222,x","CANGIF1B");
+    GEL_WatchAdd("*(long *)0x6224,x","CANMIMB");
+    GEL_WatchAdd("*(long *)0x6226,x","CANMILB");
+    GEL_WatchAdd("*(long *)0x6228,x","CANOPCB");
+    GEL_WatchAdd("*(long *)0x622A,x","CANTIOCB");
+    GEL_WatchAdd("*(long *)0x622C,x","CANRIOCB");
+    GEL_WatchAdd("*(long *)0x622E,x","CANLNTB");
+    GEL_WatchAdd("*(long *)0x6230,x","CANTOCB");
+    GEL_WatchAdd("*(long *)0x6232,x","CANTOSB");
+}
+hotmenu Mailbox0B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6240,x","LAM0B");
+    GEL_WatchAdd("*(long *)0x6280,x","MOTS0B");
+    GEL_WatchAdd("*(long *)0x62C0,x","MOTO0B");
+    GEL_WatchAdd("*(long *)0x6300,x","MID0B");
+    GEL_WatchAdd("*(long *)0x6302,x","MCF0B");
+    GEL_WatchAdd("*(long *)0x6304,x","MDL0B");
+    GEL_WatchAdd("*(long *)0x6306,x","MDH0B");
+}
+hotmenu Mailbox1B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6242,x","LAM1B");
+    GEL_WatchAdd("*(long *)0x6282,x","MOTS1B");
+    GEL_WatchAdd("*(long *)0x62C2,x","MOTO1B");
+    GEL_WatchAdd("*(long *)0x6308,x","MID1B");
+    GEL_WatchAdd("*(long *)0x630A,x","MCF1B");
+    GEL_WatchAdd("*(long *)0x630C,x","MDL1B");
+    GEL_WatchAdd("*(long *)0x630E,x","MDH1B");
+}
+hotmenu Mailbox2B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6244,x","LAM2B");
+    GEL_WatchAdd("*(long *)0x6284,x","MOTS2B");
+    GEL_WatchAdd("*(long *)0x62C4,x","MOTO2B");
+    GEL_WatchAdd("*(long *)0x6310,x","MID2B");
+    GEL_WatchAdd("*(long *)0x6312,x","MCF2B");
+    GEL_WatchAdd("*(long *)0x6314,x","MDL2B");
+    GEL_WatchAdd("*(long *)0x6316,x","MDH2B");
+}
+hotmenu Mailbox3B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6246,x","LAM3B");
+    GEL_WatchAdd("*(long *)0x6286,x","MOTS3B");
+    GEL_WatchAdd("*(long *)0x62C6,x","MOTO3B");
+    GEL_WatchAdd("*(long *)0x6318,x","MID3B");
+    GEL_WatchAdd("*(long *)0x631A,x","MCF3B");
+    GEL_WatchAdd("*(long *)0x631C,x","MDL3B");
+    GEL_WatchAdd("*(long *)0x631E,x","MDH3B");
+}
+hotmenu Mailbox4B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x62048,x","LAM4B");
+    GEL_WatchAdd("*(long *)0x62088,x","MOTS4B");
+    GEL_WatchAdd("*(long *)0x620C8,x","MOTO4B");
+    GEL_WatchAdd("*(long *)0x6320,x","MID4B");
+    GEL_WatchAdd("*(long *)0x6322,x","MCF4B");
+    GEL_WatchAdd("*(long *)0x6324,x","MDL4B");
+    GEL_WatchAdd("*(long *)0x6326,x","MDH4B");
+}
+hotmenu Mailbox5B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x624A,x","LAM5B");
+    GEL_WatchAdd("*(long *)0x628A,x","MOTS5B");
+    GEL_WatchAdd("*(long *)0x62CA,x","MOTO5B");
+    GEL_WatchAdd("*(long *)0x6328,x","MID5B");
+    GEL_WatchAdd("*(long *)0x632A,x","MCF5B");
+    GEL_WatchAdd("*(long *)0x632C,x","MDL5B");
+    GEL_WatchAdd("*(long *)0x632E,x","MDH5B");
+}
+hotmenu Mailbox6B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x624C,x","LAM6B");
+    GEL_WatchAdd("*(long *)0x628C,x","MOTS6B");
+    GEL_WatchAdd("*(long *)0x62CC,x","MOTO6B");
+    GEL_WatchAdd("*(long *)0x6330,x","MID6B");
+    GEL_WatchAdd("*(long *)0x6332,x","MCF6B");
+    GEL_WatchAdd("*(long *)0x6334,x","MDL6B");
+    GEL_WatchAdd("*(long *)0x6336,x","MDH6B");
+}
+hotmenu Mailbox7B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x624E,x","LAM7B");
+    GEL_WatchAdd("*(long *)0x628E,x","MOTS7B");
+    GEL_WatchAdd("*(long *)0x62CE,x","MOTO7B");
+    GEL_WatchAdd("*(long *)0x63138,x","MID7B");
+    GEL_WatchAdd("*(long *)0x6313A,x","MCF7B");
+    GEL_WatchAdd("*(long *)0x6313C,x","MDL7B");
+    GEL_WatchAdd("*(long *)0x6313E,x","MDH7B");
+}
+hotmenu Mailbox8B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6250,x","LAM8B");
+    GEL_WatchAdd("*(long *)0x6290,x","MOTS8B");
+    GEL_WatchAdd("*(long *)0x62D0,x","MOTO8B");
+    GEL_WatchAdd("*(long *)0x6340,x","MID8B");
+    GEL_WatchAdd("*(long *)0x6342,x","MCF8B");
+    GEL_WatchAdd("*(long *)0x6344,x","MDL8B");
+    GEL_WatchAdd("*(long *)0x6346,x","MDH8B");
+}
+hotmenu Mailbox9B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6252,x","LAM9B");
+    GEL_WatchAdd("*(long *)0x6292,x","MOTS9B");
+    GEL_WatchAdd("*(long *)0x62D2,x","MOTO9B");
+    GEL_WatchAdd("*(long *)0x6348,x","MID9B");
+    GEL_WatchAdd("*(long *)0x634A,x","MCF9B");
+    GEL_WatchAdd("*(long *)0x634C,x","MDL9B");
+    GEL_WatchAdd("*(long *)0x634E,x","MDH9B");
+}
+hotmenu Mailbox10B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6254,x","LAM10B");
+    GEL_WatchAdd("*(long *)0x6294,x","MOTS10B");
+    GEL_WatchAdd("*(long *)0x62D4,x","MOTO10B");
+    GEL_WatchAdd("*(long *)0x6350,x","MID10B");
+    GEL_WatchAdd("*(long *)0x6352,x","MCF10B");
+    GEL_WatchAdd("*(long *)0x6354,x","MDL10B");
+    GEL_WatchAdd("*(long *)0x6356,x","MDH10B");
+}
+hotmenu Mailbox11B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6256,x","LAM11B");
+    GEL_WatchAdd("*(long *)0x6296,x","MOTS11B");
+    GEL_WatchAdd("*(long *)0x62D6,x","MOTO11B");
+    GEL_WatchAdd("*(long *)0x6358,x","MID11B");
+    GEL_WatchAdd("*(long *)0x635A,x","MCF11B");
+    GEL_WatchAdd("*(long *)0x635C,x","MDL11B");
+    GEL_WatchAdd("*(long *)0x635E,x","MDH11B");
+}
+hotmenu Mailbox12B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6258,x","LAM12B");
+    GEL_WatchAdd("*(long *)0x6298,x","MOTS12B");
+    GEL_WatchAdd("*(long *)0x62D8,x","MOTO12B");
+    GEL_WatchAdd("*(long *)0x6360,x","MID12B");
+    GEL_WatchAdd("*(long *)0x6362,x","MCF12B");
+    GEL_WatchAdd("*(long *)0x6364,x","MDL12B");
+    GEL_WatchAdd("*(long *)0x6366,x","MDH12B");
+}
+hotmenu Mailbox13B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x625A,x","LAM13B");
+    GEL_WatchAdd("*(long *)0x629A,x","MOTS13B");
+    GEL_WatchAdd("*(long *)0x62DA,x","MOTO13B");
+    GEL_WatchAdd("*(long *)0x6368,x","MID13B");
+    GEL_WatchAdd("*(long *)0x636A,x","MCF13B");
+    GEL_WatchAdd("*(long *)0x636C,x","MDL13B");
+    GEL_WatchAdd("*(long *)0x636E,x","MDH13B");
+}
+hotmenu Mailbox14B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x625C,x","LAM14B");
+    GEL_WatchAdd("*(long *)0x629C,x","MOTS14B");
+    GEL_WatchAdd("*(long *)0x62DC,x","MOTO14B");
+    GEL_WatchAdd("*(long *)0x6370,x","MID14B");
+    GEL_WatchAdd("*(long *)0x6372,x","MCF14B");
+    GEL_WatchAdd("*(long *)0x6374,x","MDL14B");
+    GEL_WatchAdd("*(long *)0x6376,x","MDH14B");
+}
+hotmenu Mailbox15B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x625E,x","LAM15B");
+    GEL_WatchAdd("*(long *)0x629E,x","MOTS15B");
+    GEL_WatchAdd("*(long *)0x62DE,x","MOTO15B");
+    GEL_WatchAdd("*(long *)0x6378,x","MID15B");
+    GEL_WatchAdd("*(long *)0x637A,x","MCF15B");
+    GEL_WatchAdd("*(long *)0x637C,x","MDL15B");
+    GEL_WatchAdd("*(long *)0x637E,x","MDH15B");
+}
+hotmenu Mailbox16B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6260,x","LAM16B");
+    GEL_WatchAdd("*(long *)0x62A0,x","MOTS16B");
+    GEL_WatchAdd("*(long *)0x62E0,x","MOTO16B");
+    GEL_WatchAdd("*(long *)0x6380,x","MID16B");
+    GEL_WatchAdd("*(long *)0x6382,x","MCF16B");
+    GEL_WatchAdd("*(long *)0x6384,x","MDL16B");
+    GEL_WatchAdd("*(long *)0x6386,x","MDH16B");
+}
+hotmenu Mailbox17B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6262,x","LAM17B");
+    GEL_WatchAdd("*(long *)0x62A2,x","MOTS17B");
+    GEL_WatchAdd("*(long *)0x62E2,x","MOTO17B");
+    GEL_WatchAdd("*(long *)0x6388,x","MID17B");
+    GEL_WatchAdd("*(long *)0x638A,x","MCF17B");
+    GEL_WatchAdd("*(long *)0x638C,x","MDL17B");
+    GEL_WatchAdd("*(long *)0x638E,x","MDH17B");
+}
+hotmenu Mailbox18B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6264,x","LAM18B");
+    GEL_WatchAdd("*(long *)0x62A4,x","MOTS18B");
+    GEL_WatchAdd("*(long *)0x62E4,x","MOTO18B");
+    GEL_WatchAdd("*(long *)0x6390,x","MID18B");
+    GEL_WatchAdd("*(long *)0x6392,x","MCF18B");
+    GEL_WatchAdd("*(long *)0x6394,x","MDL18B");
+    GEL_WatchAdd("*(long *)0x6396,x","MDH18B");
+}
+hotmenu Mailbox19B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6266,x","LAM19B");
+    GEL_WatchAdd("*(long *)0x62A6,x","MOTS19B");
+    GEL_WatchAdd("*(long *)0x62E6,x","MOTO19B");
+    GEL_WatchAdd("*(long *)0x6398,x","MID19B");
+    GEL_WatchAdd("*(long *)0x639A,x","MCF19B");
+    GEL_WatchAdd("*(long *)0x639C,x","MDL19B");
+    GEL_WatchAdd("*(long *)0x639E,x","MDH19B");
+}
+hotmenu Mailbox20B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6268,x","LAM20B");
+    GEL_WatchAdd("*(long *)0x62A8,x","MOTS20B");
+    GEL_WatchAdd("*(long *)0x62E8,x","MOTO20B");
+    GEL_WatchAdd("*(long *)0x63A0,x","MID20B");
+    GEL_WatchAdd("*(long *)0x63A2,x","MCF20B");
+    GEL_WatchAdd("*(long *)0x63A4,x","MDL20B");
+    GEL_WatchAdd("*(long *)0x63A6,x","MDH20B");
+}
+hotmenu Mailbox21B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x626A,x","LAM21B");
+    GEL_WatchAdd("*(long *)0x62AA,x","MOTS21B");
+    GEL_WatchAdd("*(long *)0x62EA,x","MOTO21B");
+    GEL_WatchAdd("*(long *)0x63A8,x","MID21B");
+    GEL_WatchAdd("*(long *)0x63AA,x","MCF21B");
+    GEL_WatchAdd("*(long *)0x63AC,x","MDL21B");
+    GEL_WatchAdd("*(long *)0x63AE,x","MDH21B");
+}
+hotmenu Mailbox22B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x626C,x","LAM22B");
+    GEL_WatchAdd("*(long *)0x62AC,x","MOTS22B");
+    GEL_WatchAdd("*(long *)0x62EC,x","MOTO22B");
+    GEL_WatchAdd("*(long *)0x63B0,x","MID22B");
+    GEL_WatchAdd("*(long *)0x63B2,x","MCF22B");
+    GEL_WatchAdd("*(long *)0x63B4,x","MDL22B");
+    GEL_WatchAdd("*(long *)0x63B6,x","MDH22B");
+}
+hotmenu Mailbox23B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x626E,x","LAM23B");
+    GEL_WatchAdd("*(long *)0x62AE,x","MOTS23B");
+    GEL_WatchAdd("*(long *)0x62EE,x","MOTO23B");
+    GEL_WatchAdd("*(long *)0x63B8,x","MID23B");
+    GEL_WatchAdd("*(long *)0x63BA,x","MCF23B");
+    GEL_WatchAdd("*(long *)0x63BC,x","MDL23B");
+    GEL_WatchAdd("*(long *)0x63BE,x","MDH23B");
+}
+hotmenu Mailbox24B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6270,x","LAM24B");
+    GEL_WatchAdd("*(long *)0x62B0,x","MOTS24B");
+    GEL_WatchAdd("*(long *)0x62F0,x","MOTO24B");
+    GEL_WatchAdd("*(long *)0x63C0,x","MID24B");
+    GEL_WatchAdd("*(long *)0x63C2,x","MCF24B");
+    GEL_WatchAdd("*(long *)0x63C4,x","MDL24B");
+    GEL_WatchAdd("*(long *)0x63C6,x","MDH24B");
+}
+hotmenu Mailbox25B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6272,x","LAM25B");
+    GEL_WatchAdd("*(long *)0x62B2,x","MOTS25B");
+    GEL_WatchAdd("*(long *)0x62F2,x","MOTO25B");
+    GEL_WatchAdd("*(long *)0x63C8,x","MID25B");
+    GEL_WatchAdd("*(long *)0x63CA,x","MCF25B");
+    GEL_WatchAdd("*(long *)0x63CC,x","MDL25B");
+    GEL_WatchAdd("*(long *)0x63CE,x","MDH25B");
+}
+hotmenu Mailbox26B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6274,x","LAM26B");
+    GEL_WatchAdd("*(long *)0x62B4,x","MOTS26B");
+    GEL_WatchAdd("*(long *)0x62F4,x","MOTO26B");
+    GEL_WatchAdd("*(long *)0x63D0,x","MID26B");
+    GEL_WatchAdd("*(long *)0x63D2,x","MCF26B");
+    GEL_WatchAdd("*(long *)0x63D4,x","MDL26B");
+    GEL_WatchAdd("*(long *)0x63D6,x","MDH26B");
+}
+hotmenu Mailbox27B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6276,x","LAM27B");
+    GEL_WatchAdd("*(long *)0x62B6,x","MOTS27B");
+    GEL_WatchAdd("*(long *)0x62F6,x","MOTO27B");
+    GEL_WatchAdd("*(long *)0x63D8,x","MID27B");
+    GEL_WatchAdd("*(long *)0x63DA,x","MCF27B");
+    GEL_WatchAdd("*(long *)0x63DC,x","MDL27B");
+    GEL_WatchAdd("*(long *)0x63DE,x","MDH27B");
+}
+hotmenu Mailbox28B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6278,x","LAM28B");
+    GEL_WatchAdd("*(long *)0x62B8,x","MOTS28B");
+    GEL_WatchAdd("*(long *)0x62F8,x","MOTO28B");
+    GEL_WatchAdd("*(long *)0x63E0,x","MID28B");
+    GEL_WatchAdd("*(long *)0x63E2,x","MCF28B");
+    GEL_WatchAdd("*(long *)0x63E4,x","MDL28B");
+    GEL_WatchAdd("*(long *)0x63E6,x","MDH28B");
+}
+hotmenu Mailbox29B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x627A,x","LAM29B");
+    GEL_WatchAdd("*(long *)0x62BA,x","MOTS29B");
+    GEL_WatchAdd("*(long *)0x62FA,x","MOTO29B");
+    GEL_WatchAdd("*(long *)0x63E8,x","MID29B");
+    GEL_WatchAdd("*(long *)0x63EA,x","MCF29B");
+    GEL_WatchAdd("*(long *)0x63EC,x","MDL29B");
+    GEL_WatchAdd("*(long *)0x63EE,x","MDH29B");
+}
+hotmenu Mailbox30B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x6207C,x","LAM30B");
+    GEL_WatchAdd("*(long *)0x620BC,x","MOTS30B");
+    GEL_WatchAdd("*(long *)0x620FC,x","MOTO30B");
+    GEL_WatchAdd("*(long *)0x63F0,x","MID30B");
+    GEL_WatchAdd("*(long *)0x63F2,x","MCF30B");
+    GEL_WatchAdd("*(long *)0x63F4,x","MDL30B");
+    GEL_WatchAdd("*(long *)0x63F6,x","MDH30B");
+}
+hotmenu Mailbox31B_Regs()
+{
+    GEL_WatchAdd("*(long *)0x627E,x","LAM31B");
+    GEL_WatchAdd("*(long *)0x62BE,x","MOTS31B");
+    GEL_WatchAdd("*(long *)0x62FE,x","MOTO31B");
+    GEL_WatchAdd("*(long *)0x63F8,x","MID31B");
+    GEL_WatchAdd("*(long *)0x63FA,x","MCF31B");
+    GEL_WatchAdd("*(long *)0x63FC,x","MDL31B");
+    GEL_WatchAdd("*(long *)0x63FE,x","MDH31B");
+}
+
+
+/*-----------------------------------------------------------------------*/
+
+/********************************************************************/
+/* EPWM1 Registers                                  */
+/********************************************************************/
+menuitem "Watch EPWM1 Registers";                    
+
+hotmenu All_EPWM1_Regs()
+{
+    GEL_WatchAdd("*0x6800,x","TBCTL1");   
+    GEL_WatchAdd("*0x6801,x","TBSTS1");
+    GEL_WatchAdd("*0x6802,x","TBPHSHR1");
+    GEL_WatchAdd("*0x6803,x","TBPHS1");   
+    GEL_WatchAdd("*0x6804,x","TBCTR1");   
+    GEL_WatchAdd("*0x6805,x","TBPRD1");   
+    GEL_WatchAdd("*0x6807,x","CMPCTL1"); 
+    GEL_WatchAdd("*0x6808,x","CMPAHR1");
+    GEL_WatchAdd("*0x6809,x","CMPA1");    
+    GEL_WatchAdd("*0x680A,x","CMPB1");    
+    GEL_WatchAdd("*0x680B,x","AQCTLA1");  
+    GEL_WatchAdd("*0x680C,x","AQCTLB1");  
+    GEL_WatchAdd("*0x680D,x","AQSFRC1");  
+    GEL_WatchAdd("*0x680E,x","AQCSFRC1"); 
+    GEL_WatchAdd("*0x680F,x","DBCTL1");   
+    GEL_WatchAdd("*0x6810,x","DBRED1");   
+    GEL_WatchAdd("*0x6811,x","DBFED1");   
+    GEL_WatchAdd("*0x6812,x","TZSEL1");   
+    GEL_WatchAdd("*0x6813,x","rsvd21");   
+    GEL_WatchAdd("*0x6814,x","TZCTL1");   
+    GEL_WatchAdd("*0x6815,x","TZEINT1");  
+    GEL_WatchAdd("*0x6816,x","TZFLG1");   
+    GEL_WatchAdd("*0x6817,x","TZCLR1");   
+    GEL_WatchAdd("*0x6818,x","TZFRC1");   
+    GEL_WatchAdd("*0x6819,x","ETSEL1");   
+    GEL_WatchAdd("*0x681A,x","ETPS1");    
+    GEL_WatchAdd("*0x681B,x","ETFLG1");   
+    GEL_WatchAdd("*0x681C,x","ETCLR1");   
+    GEL_WatchAdd("*0x681D,x","ETFRC1");   
+    GEL_WatchAdd("*0x681E,x","PCCTL1");   
+    GEL_WatchAdd("*0x6820,x","HRCNFG1");
+    
+}
+/********************************************************************/
+/* EPWM2 Registers                                  */
+/********************************************************************/
+menuitem "Watch EPWM2 Registers";                    
+
+hotmenu All_EPWM2_Regs()
+{
+    GEL_WatchAdd("*0x6840,x","TBCTL2");   
+    GEL_WatchAdd("*0x6841,x","TBSTS2");
+    
+    GEL_WatchAdd("*0x6843,x","TBPHS2");   
+    GEL_WatchAdd("*0x6844,x","TBCTR2");   
+    GEL_WatchAdd("*0x6845,x","TBPRD2");   
+    GEL_WatchAdd("*0x6847,x","CMPCTL2"); 
+    
+    GEL_WatchAdd("*0x6849,x","CMPA2");    
+    GEL_WatchAdd("*0x684A,x","CMPB2");    
+    GEL_WatchAdd("*0x684B,x","AQCTLA2");  
+    GEL_WatchAdd("*0x684C,x","AQCTLB2");  
+    GEL_WatchAdd("*0x684D,x","AQSFRC2");  
+    GEL_WatchAdd("*0x684E,x","AQCSFRC2"); 
+    GEL_WatchAdd("*0x684F,x","DBCTL2");   
+    GEL_WatchAdd("*0x6850,x","DBRED2");   
+    GEL_WatchAdd("*0x6851,x","DBFED2");   
+    GEL_WatchAdd("*0x6852,x","TZSEL2");   
+    GEL_WatchAdd("*0x6853,x","rsvd22");   
+    GEL_WatchAdd("*0x6854,x","TZCTL2");   
+    GEL_WatchAdd("*0x6855,x","TZEINT2");  
+    GEL_WatchAdd("*0x6856,x","TZFLG2");   
+    GEL_WatchAdd("*0x6857,x","TZCLR2");   
+    GEL_WatchAdd("*0x6858,x","TZFRC2");   
+    GEL_WatchAdd("*0x6859,x","ETSEL2");   
+    GEL_WatchAdd("*0x685A,x","ETPS2");    
+    GEL_WatchAdd("*0x685B,x","ETFLG2");   
+    GEL_WatchAdd("*0x685C,x","ETCLR2");   
+    GEL_WatchAdd("*0x685D,x","ETFRC2");   
+    GEL_WatchAdd("*0x685E,x","PCCTL2");   
+   
+}
+
+/********************************************************************/
+/* EPWM3 Registers                                  */
+/********************************************************************/
+menuitem "Watch EPWM3 Registers";                    
+
+hotmenu All_EPWM3_Regs()
+{
+    GEL_WatchAdd("*0x6880,x","TBCTL3");   
+    GEL_WatchAdd("*0x6881,x","TBSTS3");
+
+    GEL_WatchAdd("*0x6883,x","TBPHS3");   
+    GEL_WatchAdd("*0x6884,x","TBCTR3");   
+    GEL_WatchAdd("*0x6885,x","TBPRD3");   
+    GEL_WatchAdd("*0x6887,x","CMPCTL3"); 
+
+    GEL_WatchAdd("*0x6889,x","CMPA3");    
+    GEL_WatchAdd("*0x688A,x","CMPB3");    
+    GEL_WatchAdd("*0x688B,x","AQCTLA3");  
+    GEL_WatchAdd("*0x688C,x","AQCTLB3");  
+    GEL_WatchAdd("*0x688D,x","AQSFRC3");  
+    GEL_WatchAdd("*0x688E,x","AQCSFRC3"); 
+    GEL_WatchAdd("*0x688F,x","DBCTL3");   
+    GEL_WatchAdd("*0x6890,x","DBRED3");   
+    GEL_WatchAdd("*0x6891,x","DBFED3");   
+    GEL_WatchAdd("*0x6892,x","TZSEL3");   
+    GEL_WatchAdd("*0x6893,x","rsvd23");   
+    GEL_WatchAdd("*0x6894,x","TZCTL3");   
+    GEL_WatchAdd("*0x6895,x","TZEINT3");  
+    GEL_WatchAdd("*0x6896,x","TZFLG3");   
+    GEL_WatchAdd("*0x6897,x","TZCLR3");   
+    GEL_WatchAdd("*0x6898,x","TZFRC3");   
+    GEL_WatchAdd("*0x6899,x","ETSEL3");   
+    GEL_WatchAdd("*0x689A,x","ETPS3");    
+    GEL_WatchAdd("*0x689B,x","ETFLG3");   
+    GEL_WatchAdd("*0x689C,x","ETCLR3");   
+    GEL_WatchAdd("*0x689D,x","ETFRC3");   
+    GEL_WatchAdd("*0x689E,x","PCCTL3");   
+  
+}
+/********************************************************************/
+/* EPWM4 Registers                                  */
+/********************************************************************/
+menuitem "Watch EPWM4 Registers";                    
+
+hotmenu All_EPWM4_Regs()
+{
+    GEL_WatchAdd("*0x68C0,x","TBCTL4");   
+    GEL_WatchAdd("*0x68C1,x","TBSTS4");
+
+    GEL_WatchAdd("*0x68C3,x","TBPHS4");   
+    GEL_WatchAdd("*0x68C4,x","TBCTR4");   
+    GEL_WatchAdd("*0x68C5,x","TBPRD4");   
+    GEL_WatchAdd("*0x68C7,x","CMPCTL4"); 
+
+    GEL_WatchAdd("*0x68C9,x","CMPA4");    
+    GEL_WatchAdd("*0x68CA,x","CMPB4");    
+    GEL_WatchAdd("*0x68CB,x","AQCTLA4");  
+    GEL_WatchAdd("*0x68CC,x","AQCTLB4");  
+    GEL_WatchAdd("*0x68CD,x","AQSFRC4");  
+    GEL_WatchAdd("*0x68CE,x","AQCSFRC4"); 
+    GEL_WatchAdd("*0x68CF,x","DBCTL4");   
+    GEL_WatchAdd("*0x68D0,x","DBRED4");   
+    GEL_WatchAdd("*0x68D1,x","DBFED4");   
+    GEL_WatchAdd("*0x68D2,x","TZSEL4");   
+    GEL_WatchAdd("*0x68D3,x","rsvd24");   
+    GEL_WatchAdd("*0x68D4,x","TZCTL4");   
+    GEL_WatchAdd("*0x68D5,x","TZEINT4");  
+    GEL_WatchAdd("*0x68D6,x","TZFLG4");   
+    GEL_WatchAdd("*0x68D7,x","TZCLR4");   
+    GEL_WatchAdd("*0x68D8,x","TZFRC4");   
+    GEL_WatchAdd("*0x68D9,x","ETSEL4");   
+    GEL_WatchAdd("*0x68DA,x","ETPS4");    
+    GEL_WatchAdd("*0x68DB,x","ETFLG4");   
+    GEL_WatchAdd("*0x68DC,x","ETCLR4");   
+    GEL_WatchAdd("*0x68DD,x","ETFRC4");   
+    GEL_WatchAdd("*0x68DE,x","PCCTL4");   
+
+}
+/********************************************************************/
+/* EPWM5 Registers                                  */
+/********************************************************************/
+menuitem "Watch EPWM5 Registers";                    
+
+hotmenu All_EPWM5_Regs()
+{
+    GEL_WatchAdd("*0x6900,x","TBCTL5");   
+    GEL_WatchAdd("*0x6901,x","TBSTS5");
+  
+    GEL_WatchAdd("*0x6903,x","TBPHS5");   
+    GEL_WatchAdd("*0x6904,x","TBCTR5");   
+    GEL_WatchAdd("*0x6905,x","TBPRD5");   
+    GEL_WatchAdd("*0x6907,x","CMPCTL5"); 
+   
+    GEL_WatchAdd("*0x6909,x","CMPA5");    
+    GEL_WatchAdd("*0x690A,x","CMPB5");    
+    GEL_WatchAdd("*0x690B,x","AQCTLA5");  
+    GEL_WatchAdd("*0x690C,x","AQCTLB5");  
+    GEL_WatchAdd("*0x690D,x","AQSFRC5");  
+    GEL_WatchAdd("*0x690E,x","AQCSFRC5"); 
+    GEL_WatchAdd("*0x690F,x","DBCTL5");   
+    GEL_WatchAdd("*0x6910,x","DBRED5");   
+    GEL_WatchAdd("*0x6911,x","DBFED5");   
+    GEL_WatchAdd("*0x6912,x","TZSEL5");   
+    GEL_WatchAdd("*0x6913,x","rsvd25");   
+    GEL_WatchAdd("*0x6914,x","TZCTL5");   
+    GEL_WatchAdd("*0x6915,x","TZEINT5");  
+    GEL_WatchAdd("*0x6916,x","TZFLG5");   
+    GEL_WatchAdd("*0x6917,x","TZCLR5");   
+    GEL_WatchAdd("*0x6918,x","TZFRC5");   
+    GEL_WatchAdd("*0x6919,x","ETSEL5");   
+    GEL_WatchAdd("*0x691A,x","ETPS5");    
+    GEL_WatchAdd("*0x691B,x","ETFLG5");   
+    GEL_WatchAdd("*0x691C,x","ETCLR5");   
+    GEL_WatchAdd("*0x691D,x","ETFRC5");   
+    GEL_WatchAdd("*0x691E,x","PCCTL5");   
+
+}
+/********************************************************************/
+/* EPWM6 Registers                                  */
+/********************************************************************/
+menuitem "Watch EPWM6 Registers";                    
+
+hotmenu All_EPWM6_Regs()
+{
+    GEL_WatchAdd("*0x6940,x","TBCTL6");   
+    GEL_WatchAdd("*0x6941,x","TBSTS6");
+   
+    GEL_WatchAdd("*0x6943,x","TBPHS6");   
+    GEL_WatchAdd("*0x6944,x","TBCTR6");   
+    GEL_WatchAdd("*0x6945,x","TBPRD6");   
+    GEL_WatchAdd("*0x6947,x","CMPCTL6"); 
+  
+    GEL_WatchAdd("*0x6949,x","CMPA6");    
+    GEL_WatchAdd("*0x694A,x","CMPB6");    
+    GEL_WatchAdd("*0x694B,x","AQCTLA6");  
+    GEL_WatchAdd("*0x694C,x","AQCTLB6");  
+    GEL_WatchAdd("*0x694D,x","AQSFRC6");  
+    GEL_WatchAdd("*0x694E,x","AQCSFRC6"); 
+    GEL_WatchAdd("*0x694F,x","DBCTL6");   
+    GEL_WatchAdd("*0x6950,x","DBRED6");   
+    GEL_WatchAdd("*0x6951,x","DBFED6");   
+    GEL_WatchAdd("*0x6952,x","TZSEL6");   
+    GEL_WatchAdd("*0x6953,x","rsvd26");   
+    GEL_WatchAdd("*0x6954,x","TZCTL6");   
+    GEL_WatchAdd("*0x6955,x","TZEINT6");  
+    GEL_WatchAdd("*0x6956,x","TZFLG6");   
+    GEL_WatchAdd("*0x6957,x","TZCLR6");   
+    GEL_WatchAdd("*0x6958,x","TZFRC6");   
+    GEL_WatchAdd("*0x6959,x","ETSEL6");   
+    GEL_WatchAdd("*0x695A,x","ETPS6");    
+    GEL_WatchAdd("*0x695B,x","ETFLG6");   
+    GEL_WatchAdd("*0x695C,x","ETCLR6");   
+    GEL_WatchAdd("*0x695D,x","ETFRC6");   
+    GEL_WatchAdd("*0x695E,x","PCCTL6");   
+   
+}
+/********************************************************************/
+/* ECAP1 Registers                                  */
+/********************************************************************/
+menuitem "Watch ECAP1 Registers";                    
+
+hotmenu All_ECAP1_Regs()
+{
+   GEL_WatchAdd("*0x6A00,x","TSCTR1");    
+   GEL_WatchAdd("*0x6A01,x","CTRPHS1");   
+   GEL_WatchAdd("*0x6A04,x","CAP11");     
+   GEL_WatchAdd("*0x6A06,x","CAP21");     
+   GEL_WatchAdd("*0x6A08,x","CAP31");     
+   GEL_WatchAdd("*0x6A0A,x","CAP41");     
+    
+   GEL_WatchAdd("*0x6A14,x","ECCTL11");   
+   GEL_WatchAdd("*0x6A15,x","ECCTL21");   
+   GEL_WatchAdd("*0x6A16,x","ECEINT1");   
+   GEL_WatchAdd("*0x6A17,x","ECFLG1");    
+   GEL_WatchAdd("*0x6A18,x","ECCLR1");    
+   GEL_WatchAdd("*0x6A19,x","ECFRC1");    
+   
+}
+/********************************************************************/
+/* ECAP2 Registers                                  */
+/********************************************************************/
+menuitem "Watch ECAP2 Registers";                    
+
+hotmenu All_ECAP2_Regs()
+{
+   GEL_WatchAdd("*0x6A20,x","TSCTR2");    
+   GEL_WatchAdd("*0x6A21,x","CTRPHS2");   
+   GEL_WatchAdd("*0x6A24,x","CAP12");     
+   GEL_WatchAdd("*0x6A26,x","CAP22");     
+   GEL_WatchAdd("*0x6A28,x","CAP32");     
+   GEL_WatchAdd("*0x6A2A,x","CAP42");     
+    
+   GEL_WatchAdd("*0x6A34,x","ECCTL12");   
+   GEL_WatchAdd("*0x6A35,x","ECCTL22");   
+   GEL_WatchAdd("*0x6A36,x","ECEINT2");   
+   GEL_WatchAdd("*0x6A37,x","ECFLG2");    
+   GEL_WatchAdd("*0x6A38,x","ECCLR2");    
+   GEL_WatchAdd("*0x6A39,x","ECFRC2");    
+   
+}
+/********************************************************************/
+/* ECAP3 Registers                                  */
+/********************************************************************/
+menuitem "Watch ECAP3 Registers";                    
+
+hotmenu All_ECAP3_Regs()
+{
+   GEL_WatchAdd("*0x6A40,x","TSCTR3");    
+   GEL_WatchAdd("*0x6A41,x","CTRPHS3");   
+   GEL_WatchAdd("*0x6A44,x","CAP13");     
+   GEL_WatchAdd("*0x6A46,x","CAP23");     
+   GEL_WatchAdd("*0x6A48,x","CAP33");     
+   GEL_WatchAdd("*0x6A4A,x","CAP43");     
+    
+   GEL_WatchAdd("*0x6A54,x","ECCTL13");   
+   GEL_WatchAdd("*0x6A55,x","ECCTL23");   
+   GEL_WatchAdd("*0x6A56,x","ECEINT3");   
+   GEL_WatchAdd("*0x6A57,x","ECFLG3");    
+   GEL_WatchAdd("*0x6A58,x","ECCLR3");    
+   GEL_WatchAdd("*0x6A59,x","ECFRC3");    
+   
+}
+/********************************************************************/
+/* ECAP4 Registers                                  */
+/********************************************************************/
+menuitem "Watch ECAP4 Registers";                    
+
+hotmenu All_ECAP4_Regs()
+{
+   GEL_WatchAdd("*0x6A60,x","TSCTR4");    
+   GEL_WatchAdd("*0x6A61,x","CTRPHS4");   
+   GEL_WatchAdd("*0x6A64,x","CAP14");     
+   GEL_WatchAdd("*0x6A66,x","CAP24");     
+   GEL_WatchAdd("*0x6A68,x","CAP34");     
+   GEL_WatchAdd("*0x6A6A,x","CAP44");     
+    
+   GEL_WatchAdd("*0x6A74,x","ECCTL14");   
+   GEL_WatchAdd("*0x6A75,x","ECCTL24");   
+   GEL_WatchAdd("*0x6A76,x","ECEINT4");   
+   GEL_WatchAdd("*0x6A77,x","ECFLG4");    
+   GEL_WatchAdd("*0x6A78,x","ECCLR4");    
+   GEL_WatchAdd("*0x6A79,x","ECFRC4");    
+   
+}
+/*+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
+/********************************************************************/
+/* EQEP1 Registers                                  */
+/********************************************************************/
+menuitem "Watch EQEP1 Registers";                    
+
+hotmenu All_QEP1_Regs()
+{
+       GEL_WatchAdd("*0x6B00,x","QPOSCNT1");   
+       GEL_WatchAdd("*0x6B02,x","QPOSINIT1");  
+       GEL_WatchAdd("*0x6B04,x","QPOSMAX1");   
+       GEL_WatchAdd("*0x6B06,x","QPOSCMP1");   
+       GEL_WatchAdd("*0x6B08,x","QPOSILAT1");  
+       GEL_WatchAdd("*0x6B0A,x","QPOSSLAT1");  
+       GEL_WatchAdd("*0x6B0C,x","QPOSLAT1");   
+       GEL_WatchAdd("*0x6B0E,x","QUTMR1");     
+       GEL_WatchAdd("*0x6B10,x","QUPRD1");     
+       GEL_WatchAdd("*0x6B12,x","QWDTMR1");    
+       GEL_WatchAdd("*0x6B13,x","QWDPRD1");    
+       GEL_WatchAdd("*0x6B14,x","QDECCTL1");   
+       GEL_WatchAdd("*0x6B15,x","QEPCTL1");    
+       GEL_WatchAdd("*0x6B16,x","QCAPCTL1");   
+       GEL_WatchAdd("*0x6B17,x","QPOSCTL1");   
+       GEL_WatchAdd("*0x6B18,x","QEINT1");     
+       GEL_WatchAdd("*0x6B19,x","QFLG1");      
+       GEL_WatchAdd("*0x6B1A,x","QCLR1");             
+       GEL_WatchAdd("*0x6B1B,x","QFRC1");             
+       GEL_WatchAdd("*0x6B1C,x","QEPSTS1");    
+       GEL_WatchAdd("*0x6B1D,x","QCTMR1");     
+       GEL_WatchAdd("*0x6B1E,x","QCPRD1");     
+       GEL_WatchAdd("*0x6B1F,x","QCTMRLAT1");  
+       GEL_WatchAdd("*0x6B20,x","QCPRDLAT1");  
+       
+}
+/********************************************************************/
+/* EQEP2 Registers                                  */
+/********************************************************************/
+menuitem "Watch EQEP2 Registers";                    
+
+hotmenu All_QEP2_Regs()
+{
+       GEL_WatchAdd("*0x6B40,x","QPOSCNT2");   
+       GEL_WatchAdd("*0x6B42,x","QPOSINIT2");  
+       GEL_WatchAdd("*0x6B44,x","QPOSMAX2");   
+       GEL_WatchAdd("*0x6B46,x","QPOSCMP2");   
+       GEL_WatchAdd("*0x6B48,x","QPOSILAT2");  
+       GEL_WatchAdd("*0x6B4A,x","QPOSSLAT2");  
+       GEL_WatchAdd("*0x6B4C,x","QPOSLAT2");   
+       GEL_WatchAdd("*0x6B4E,x","QUTMR2");     
+       GEL_WatchAdd("*0x6B50,x","QUPRD2");     
+       GEL_WatchAdd("*0x6B52,x","QWDTMR2");    
+       GEL_WatchAdd("*0x6B53,x","QWDPRD2");    
+       GEL_WatchAdd("*0x6B54,x","QDECCTL2");   
+       GEL_WatchAdd("*0x6B55,x","QEPCTL2");    
+       GEL_WatchAdd("*0x6B56,x","QCAPCTL2");   
+       GEL_WatchAdd("*0x6B57,x","QPOSCTL2");   
+       GEL_WatchAdd("*0x6B58,x","QEINT2");     
+       GEL_WatchAdd("*0x6B59,x","QFLG2");      
+       GEL_WatchAdd("*0x6B5A,x","QCLR2");             
+       GEL_WatchAdd("*0x6B5B,x","QFRC2");             
+       GEL_WatchAdd("*0x6B5C,x","QEPSTS2");    
+       GEL_WatchAdd("*0x6B5D,x","QCTMR2");     
+       GEL_WatchAdd("*0x6B5E,x","QCPRD2");     
+       GEL_WatchAdd("*0x6B5F,x","QCTMRLAT2");  
+       GEL_WatchAdd("*0x6B60,x","QCPRDLAT2");  
+       
+}
+
+/********************************************************************/
+/* External Interrupt Registers                                     */
+/********************************************************************/
+menuitem "Watch External Interrupt Registers";
+
+hotmenu All_XINT_Regs()
+{
+    GEL_WatchAdd("*0x7070,x","XINT1CR");
+    GEL_WatchAdd("*0x7071,x","XINT2CR");
+    GEL_WatchAdd("*0x7077,x","XNMICR");
+    GEL_WatchAdd("*0x7078,x","XINT1CTR");
+    GEL_WatchAdd("*0x7079,x","XINT2CTR");
+    GEL_WatchAdd("*0x707F,x","XNMICTR");
+}
+hotmenu XINT1CR()
+{
+    GEL_WatchAdd("*0x7070,x","XINT1CR");
+}
+hotmenu XINT2CR()
+{
+    GEL_WatchAdd("*0x7071,x","XINT2CR");
+}
+hotmenu XNMICR()
+{
+    GEL_WatchAdd("*0x7077,x","XNMICR");
+}
+hotmenu XINT1CTR()
+{
+    GEL_WatchAdd("*0x7078,x","XINT1CTR");
+}
+hotmenu XINT2CTR()
+{
+    GEL_WatchAdd("*0x7079,x","XINT2CTR");
+}
+hotmenu XNMICTR()
+{
+    GEL_WatchAdd("*0x707F,x","XNMICTR");
+}
+
+/********************************************************************/
+/* Flash/OTP Configuration Registers                                */
+/********************************************************************/
+menuitem "Watch Flash/OTP Registers";                    
+
+hotmenu All_Flash_and_OTP_Regs()
+{
+    GEL_WatchAdd("*0x0A80,x","FOPT");
+    GEL_WatchAdd("*0x0A82,x","FPWR");
+    GEL_WatchAdd("*0x0A83,x","FSTATUS");
+    GEL_WatchAdd("*0x0A84,x","FSTDBYWAIT");
+    GEL_WatchAdd("*0x0A85,x","FACTIVEWAIT");
+    GEL_WatchAdd("*0x0A86,x","FBANKWAIT");
+    GEL_WatchAdd("*0x0A87,x","FOTPWAIT");
+}
+
+/********************************************************************/
+/* GPIO Ctrl Registers                                                   */
+/********************************************************************/
+menuitem "Watch GPIO Ctrl Registers";                    
+
+hotmenu All_GPIO_CTRL_Regs()
+{
+    GEL_WatchAdd("*0x6F80,x","GPACTRL");   
+    GEL_WatchAdd("*0x6F82,x","GPAQSEL1");  
+    GEL_WatchAdd("*0x6F84,x","GPAQSEL2");  
+    GEL_WatchAdd("*0x6F86,x","GPAMUX1");   
+    GEL_WatchAdd("*0x6F88,x","GPAMUX2");   
+    GEL_WatchAdd("*0x6F8A,x","GPADIR");    
+    GEL_WatchAdd("*0x6F8C,x","GPAPUD");    
+    
+    GEL_WatchAdd("*0x6F90,x","GPBCTRL");   
+    GEL_WatchAdd("*0x6F92,x","GPBQSEL1");  
+    GEL_WatchAdd("*0x6F94,x","GPBQSEL2");  
+    GEL_WatchAdd("*0x6F96,x","GPBMUX1");   
+    GEL_WatchAdd("*0x6F98,x","GPBMUX2");   
+    GEL_WatchAdd("*0x6F9A,x","GPBDIR");    
+    GEL_WatchAdd("*0x6F9C,x","GPBPUD"); 
+}
+/********************************************************************/
+/* GPIO DATA Registers                                                   */
+/********************************************************************/
+menuitem "Watch GPIO DATA Registers";                    
+
+hotmenu All_GPIO_DATA_Regs()
+{
+    GEL_WatchAdd("*0x6FC0,x","GPADAT");     
+    GEL_WatchAdd("*0x6FC2,x","GPASET");     
+    GEL_WatchAdd("*0x6FC4,x","GPACLEAR");   
+    GEL_WatchAdd("*0x6FC6,x","GPATOGGLE");  
+    GEL_WatchAdd("*0x6FC8,x","GPBDAT");     
+    GEL_WatchAdd("*0x6FCA,x","GPBSET");     
+    GEL_WatchAdd("*0x6FCC,x","GPBCLEAR");   
+    GEL_WatchAdd("*0x6FCE,x","GPBTOGGLE"); 
+}
+/********************************************************************/
+/* GPIO INT Registers                                                   */
+/********************************************************************/
+menuitem "Watch GPIO INT Registers";                    
+
+hotmenu All_GPIO_INT_Regs()
+{
+     GEL_WatchAdd("*0x6FE0,x","GPIOXINT1SEL"); 
+     GEL_WatchAdd("*0x6FE1,x","GPIOXINT2SEL"); 
+     GEL_WatchAdd("*0x6FE2,x","GPIOXNMISEL");  
+     
+     GEL_WatchAdd("*0x6FE8,x","GPIOLPMSEL");
+}
+
+
+/********************************************************************/
+/* Peripheral Interrupt Expansion Registers                         */
+/********************************************************************/
+menuitem "Watch Peripheral Interrupt Expansion Registers";
+
+hotmenu All_PIE_Regs()
+{
+    GEL_WatchAdd("*0x0CE0,x","PIECTRL");
+    GEL_WatchAdd("*0x0CE1,x","PIEACK");
+    GEL_WatchAdd("*0x0CE2,x","PIEIER1");
+    GEL_WatchAdd("*0x0CE3,x","PIEIFR1");
+    GEL_WatchAdd("*0x0CE4,x","PIEIER2");
+    GEL_WatchAdd("*0x0CE5,x","PIEIFR2");
+    GEL_WatchAdd("*0x0CE6,x","PIEIER3");
+    GEL_WatchAdd("*0x0CE7,x","PIEIFR3");
+    GEL_WatchAdd("*0x0CE8,x","PIEIER4");
+    GEL_WatchAdd("*0x0CE9,x","PIEIFR4");
+    GEL_WatchAdd("*0x0CEA,x","PIEIER5");
+    GEL_WatchAdd("*0x0CEB,x","PIEIFR5");
+    GEL_WatchAdd("*0x0CEC,x","PIEIER6");
+    GEL_WatchAdd("*0x0CED,x","PIEIFR6");
+    GEL_WatchAdd("*0x0CEE,x","PIEIER7");
+    GEL_WatchAdd("*0x0CEF,x","PIEIFR7");
+    GEL_WatchAdd("*0x0CF0,x","PIEIER8");
+    GEL_WatchAdd("*0x0CF1,x","PIEIFR8");
+    GEL_WatchAdd("*0x0CF2,x","PIEIER9");
+    GEL_WatchAdd("*0x0CF3,x","PIEIFR9");
+    GEL_WatchAdd("*0x0CF4,x","PIEIER10");
+    GEL_WatchAdd("*0x0CF5,x","PIEIFR10");
+    GEL_WatchAdd("*0x0CF6,x","PIEIER11");
+    GEL_WatchAdd("*0x0CF7,x","PIEIFR11");
+    GEL_WatchAdd("*0x0CF8,x","PIEIER12");
+    GEL_WatchAdd("*0x0CF9,x","PIEIFR12");
+}
+hotmenu PIECTRL()
+{
+    GEL_WatchAdd("*0x0CE0,x","PIECTRL");
+}
+hotmenu PIEACK()
+{
+    GEL_WatchAdd("*0x0CE1,x","PIEACK");
+}
+hotmenu PIEIER1_and_PIEIFR1()
+{
+    GEL_WatchAdd("*0x0CE2,x","PIEIER1");
+    GEL_WatchAdd("*0x0CE3,x","PIEIFR1");
+}
+hotmenu PIEIER2_and_PIEIFR2()
+{
+    GEL_WatchAdd("*0x0CE4,x","PIEIER2");
+    GEL_WatchAdd("*0x0CE5,x","PIEIFR2");
+}
+hotmenu PIEIER3_and_PIEIFR3()
+{
+    GEL_WatchAdd("*0x0CE6,x","PIEIER3");
+    GEL_WatchAdd("*0x0CE7,x","PIEIFR3");
+}
+hotmenu PIEIER4_and_PIEIFR4()
+{
+    GEL_WatchAdd("*0x0CE8,x","PIEIER4");
+    GEL_WatchAdd("*0x0CE9,x","PIEIFR4");
+}
+hotmenu PIEIER5_and_PIEIFR5()
+{
+    GEL_WatchAdd("*0x0CEA,x","PIEIER5");
+    GEL_WatchAdd("*0x0CEB,x","PIEIFR5");
+}
+hotmenu PIEIER6_and_PIEIFR6()
+{
+    GEL_WatchAdd("*0x0CEC,x","PIEIER6");
+    GEL_WatchAdd("*0x0CED,x","PIEIFR6");
+}
+hotmenu PIEIER7_and_PIEIFR7()
+{
+    GEL_WatchAdd("*0x0CEE,x","PIEIER7");
+    GEL_WatchAdd("*0x0CEF,x","PIEIFR7");
+}
+hotmenu PIEIER8_and_PIEIFR8()
+{
+    GEL_WatchAdd("*0x0CF0,x","PIEIER8");
+    GEL_WatchAdd("*0x0CF1,x","PIEIFR8");
+}
+hotmenu PIEIER9_and_PIEIFR9()
+{
+    GEL_WatchAdd("*0x0CF2,x","PIEIER9");
+    GEL_WatchAdd("*0x0CF3,x","PIEIFR9");
+}
+hotmenu PIEIFR10_and_PIEIFR10()
+{
+    GEL_WatchAdd("*0x0CF4,x","PIEIER10");
+    GEL_WatchAdd("*0x0CF5,x","PIEIFR10");
+}
+hotmenu PIEIER11_and_PIEIFR11()
+{
+    GEL_WatchAdd("*0x0CF6,x","PIEIER11");
+    GEL_WatchAdd("*0x0CF7,x","PIEIFR11");
+}
+hotmenu PIEIER12_and_PIEIFR12()
+{
+    GEL_WatchAdd("*0x0CF8,x","PIEIER12");
+    GEL_WatchAdd("*0x0CF9,x","PIEIFR12");
+}
+
+/********************************************************************/
+/* Serial Communication Interface Registers                         */
+/********************************************************************/
+menuitem "Watch SCI Registers";                    
+
+hotmenu All_SCIA_Regs()
+{
+    GEL_WatchAdd("*0x7050,x","SCICCRA");
+    GEL_WatchAdd("*0x7051,x","SCICTL1A");
+    GEL_WatchAdd("*0x7052,x","SCIHBAUDA");
+    GEL_WatchAdd("*0x7053,x","SCILBAUDA");
+    GEL_WatchAdd("*0x7054,x","SCICTL2A");
+    GEL_WatchAdd("*0x7055,x","SCIRXSTA");
+    GEL_WatchAdd("*0x7056,x","SCIRXEMUA");
+    GEL_WatchAdd("*0x7057,x","SCIRXBUFA");
+    GEL_WatchAdd("*0x7059,x","SCITXBUFA");
+    GEL_WatchAdd("*0x705A,x","SCIFFTXA");
+    GEL_WatchAdd("*0x705B,x","SCIFFRXA");
+    GEL_WatchAdd("*0x705C,x","SCIFFCTA");
+    GEL_WatchAdd("*0x705F,x","SCIPRIA");
+}
+hotmenu All_SCIB_Regs()
+{
+    GEL_WatchAdd("*0x7750,x","SCICCRB");
+    GEL_WatchAdd("*0x7751,x","SCICTL1B");
+    GEL_WatchAdd("*0x7752,x","SCIHBAUDB");
+    GEL_WatchAdd("*0x7753,x","SCILBAUDB");
+    GEL_WatchAdd("*0x7754,x","SCICTL2B");
+    GEL_WatchAdd("*0x7755,x","SCIRXSTB");
+    GEL_WatchAdd("*0x7756,x","SCIRXEMUB");
+    GEL_WatchAdd("*0x7757,x","SCIRXBUFB");
+    GEL_WatchAdd("*0x7759,x","SCITXBUFB");
+    GEL_WatchAdd("*0x775A,x","SCIFFTXB");
+    GEL_WatchAdd("*0x775B,x","SCIFFRXB");
+    GEL_WatchAdd("*0x775C,x","SCIFFCTB");
+    GEL_WatchAdd("*0x775F,x","SCIPRIB");
+}
+hotmenu SCICCRA()
+{
+    GEL_WatchAdd("*0x7050,x","SCICCRA");
+}
+hotmenu SCICTL1A()
+{
+    GEL_WatchAdd("*0x7051,x","SCICTL1A");
+}
+hotmenu SCIHBAUDA()
+{
+    GEL_WatchAdd("*0x7052,x","SCIHBAUDA");
+}
+hotmenu SCILBAUDA()
+{
+    GEL_WatchAdd("*0x7053,x","SCILBAUDA");
+}
+hotmenu SCICTL2A()
+{
+    GEL_WatchAdd("*0x7054,x","SCICTL2A");
+}
+hotmenu SCIRXSTA()
+{
+    GEL_WatchAdd("*0x7055,x","SCIRXSTA");
+    GEL_WatchAdd("(*0x7055>>7)&1,d","  RX ERROR bit");
+    GEL_WatchAdd("(*0x7055>>6)&1,d","     RXRDY bit");
+    GEL_WatchAdd("(*0x7055>>5)&1,d","     BRKDT bit");
+    GEL_WatchAdd("(*0x7055>>4)&1,d","        FE bit");
+    GEL_WatchAdd("(*0x7055>>3)&1,d","        OE bit");
+    GEL_WatchAdd("(*0x7055>>2)&1,d","        PE bit");
+    GEL_WatchAdd("(*0x7055>>1)&1,d","    RXWAKE bit");
+}
+hotmenu SCIRXEMUA()
+{
+    GEL_WatchAdd("*0x7056,x","SCIRXEMUA");
+}
+hotmenu SCIRXBUFA()
+{
+    GEL_WatchAdd("*0x7057,x","SCIRXBUFA");
+}
+hotmenu SCITXBUFA()
+{
+    GEL_WatchAdd("*0x7059,x","SCITXBUFA");
+}
+hotmenu All_SCIA_FIFO_Registers()
+{
+    GEL_WatchAdd("*0x705A,x","SCIFFTXA");
+    GEL_WatchAdd("*0x705B,x","SCIFFRXA");
+    GEL_WatchAdd("*0x705C,x","SCIFFCTA");
+}
+hotmenu SCIPRIA()
+{
+    GEL_WatchAdd("*0x705F,x","SCIPRIA");
+}
+hotmenu SCICCRB()
+{
+    GEL_WatchAdd("*0x7750,x","SCICCRB");
+}
+hotmenu SCICTL1B()
+{
+    GEL_WatchAdd("*0x7751,x","SCICTL1B");
+}
+hotmenu SCIHBAUDB()
+{
+    GEL_WatchAdd("*0x7752,x","SCIHBAUDB");
+}
+hotmenu SCILBAUDB()
+{
+    GEL_WatchAdd("*0x7753,x","SCILBAUDB");
+}
+hotmenu SCICTL2B()
+{
+    GEL_WatchAdd("*0x7754,x","SCICTL2B");
+}
+hotmenu SCIRXSTB()
+{
+    GEL_WatchAdd("*0x7755,x","SCIRXSTB");
+    GEL_WatchAdd("(*0x7755>>7)&1,d","  RX ERROR bit");
+    GEL_WatchAdd("(*0x7755>>6)&1,d","     RXRDY bit");
+    GEL_WatchAdd("(*0x7755>>5)&1,d","     BRKDT bit");
+    GEL_WatchAdd("(*0x7755>>4)&1,d","        FE bit");
+    GEL_WatchAdd("(*0x7755>>3)&1,d","        OE bit");
+    GEL_WatchAdd("(*0x7755>>2)&1,d","        PE bit");
+    GEL_WatchAdd("(*0x7755>>1)&1,d","    RXWAKE bit");
+}
+hotmenu SCIRXEMUB()
+{
+    GEL_WatchAdd("*0x7756,x","SCIRXEMUB");
+}
+hotmenu SCIRXBUFB()
+{
+    GEL_WatchAdd("*0x7757,x","SCIRXBUFB");
+}
+hotmenu SCITXBUFB()
+{
+    GEL_WatchAdd("*0x7759,x","SCITXBUFB");
+}
+hotmenu All_SCIB_FIFO_Registers()
+{
+    GEL_WatchAdd("*0x775A,x","SCIFFTXB");
+    GEL_WatchAdd("*0x775B,x","SCIFFRXB");
+    GEL_WatchAdd("*0x775C,x","SCIFFCTB");
+}
+hotmenu SCIPRIB()
+{
+    GEL_WatchAdd("*0x775F,x","SCIPRIB");
+}
+
+/********************************************************************/
+/* Serial Peripheral Interface Registers                            */
+/********************************************************************/
+menuitem "Watch SPIA Registers";                    
+
+hotmenu All_SPIA_Regs()
+{
+    GEL_WatchAdd("*0x7040,x","SPICCRA");
+    GEL_WatchAdd("*0x7041,x","SPICTLA");
+    GEL_WatchAdd("*0x7042,x","SPISTA");
+    GEL_WatchAdd("*0x7044,x","SPIBRRA");
+    GEL_WatchAdd("*0x7046,x","SPIEMUA");
+    GEL_WatchAdd("*0x7047,x","SPIRXBUFA");
+    GEL_WatchAdd("*0x7048,x","SPITXBUFA");
+    GEL_WatchAdd("*0x7049,x","SPIDATA");
+    GEL_WatchAdd("*0x704A,x","SPIFFTXA");
+    GEL_WatchAdd("*0x704B,x","SPIFFRXA");
+    GEL_WatchAdd("*0x704C,x","SPIFFCTA");
+    GEL_WatchAdd("*0x704F,x","SPIPRIA");
+}
+hotmenu SPICCRA()
+{
+    GEL_WatchAdd("*0x7040,x","SPICCRA");
+}
+hotmenu SPICTLA()
+{
+    GEL_WatchAdd("*0x7041,x","SPICTLA");
+}
+hotmenu SPISTSA()
+{
+    GEL_WatchAdd("*0x7042,x","SPISTA");
+}
+hotmenu SPIBRRA()
+{
+    GEL_WatchAdd("*0x7044,x","SPIBRRA");
+}
+hotmenu SPIEMUA()
+{
+    GEL_WatchAdd("*0x7046,x","SPIEMUA");
+}
+hotmenu SPIRXBUFA()
+{
+    GEL_WatchAdd("*0x7047,x","SPIRXBUFA");
+}
+hotmenu SPITXBUFA()
+{
+    GEL_WatchAdd("*0x7048,x","SPITXBUFA");
+}
+hotmenu SPIDATA()
+{
+    GEL_WatchAdd("*0x7049,x","SPIDATA");
+}
+hotmenu All_SPI_FIFO_RegistersA()
+{
+    GEL_WatchAdd("*0x704A,x","SPIFFTXA");
+    GEL_WatchAdd("*0x704B,x","SPIFFRXA");
+    GEL_WatchAdd("*0x704C,x","SPIFFCTA");
+}
+hotmenu SPIPRIA()
+{
+    GEL_WatchAdd("*0x704F,x","SPIPRIA");
+}
+
+/********************************************************************/
+menuitem "Watch SPIB Registers";                    
+
+hotmenu All_SPIB_Regs()
+{
+    GEL_WatchAdd("*0x7740,x","SPICCRB");
+    GEL_WatchAdd("*0x7741,x","SPICTLB");
+    GEL_WatchAdd("*0x7742,x","SPISTB");
+    GEL_WatchAdd("*0x7744,x","SPIBRRB");
+    GEL_WatchAdd("*0x7746,x","SPIEMUB");
+    GEL_WatchAdd("*0x7747,x","SPIRXBUFB");
+    GEL_WatchAdd("*0x7748,x","SPITXBUFB");
+    GEL_WatchAdd("*0x7749,x","SPIDATB");
+    GEL_WatchAdd("*0x774A,x","SPIFFTXB");
+    GEL_WatchAdd("*0x774B,x","SPIFFRXB");
+    GEL_WatchAdd("*0x774C,x","SPIFFCTB");
+    GEL_WatchAdd("*0x774F,x","SPIPRIB");
+}
+hotmenu SPICCRB()
+{
+    GEL_WatchAdd("*0x7740,x","SPICCRB");
+}
+hotmenu SPICTLB()
+{
+    GEL_WatchAdd("*0x7741,x","SPICTLB");
+}
+hotmenu SPISTSB()
+{
+    GEL_WatchAdd("*0x7742,x","SPISTB");
+}
+hotmenu SPIBRRB()
+{
+    GEL_WatchAdd("*0x7744,x","SPIBRRB");
+}
+hotmenu SPIEMUB()
+{
+    GEL_WatchAdd("*0x7746,x","SPIEMUB");
+}
+hotmenu SPIRXBUFB()
+{
+    GEL_WatchAdd("*0x7747,x","SPIRXBUFB");
+}
+hotmenu SPITXBUFB()
+{
+    GEL_WatchAdd("*0x7748,x","SPITXBUFB");
+}
+hotmenu SPIDATB()
+{
+    GEL_WatchAdd("*0x7749,x","SPIDATB");
+}
+hotmenu All_SPI_FIFO_RegistersB()
+{
+    GEL_WatchAdd("*0x774A,x","SPIFFTXB");
+    GEL_WatchAdd("*0x774B,x","SPIFFRXB");
+    GEL_WatchAdd("*0x774C,x","SPIFFCTB");
+}
+hotmenu SPIPRIB()
+{
+    GEL_WatchAdd("*0x774F,x","SPIPRIB");
+}
+/********************************************************************/
+menuitem "Watch SPIC Registers";                    
+
+hotmenu All_SPIC_Regs()
+{
+    GEL_WatchAdd("*0x7760,x","SPICCRC");
+    GEL_WatchAdd("*0x7761,x","SPICTLC");
+    GEL_WatchAdd("*0x7762,x","SPISTC");
+    GEL_WatchAdd("*0x7764,x","SPIBRRC");
+    GEL_WatchAdd("*0x7766,x","SPIEMUC");
+    GEL_WatchAdd("*0x7767,x","SPIRXBUFC");
+    GEL_WatchAdd("*0x7768,x","SPITXBUFC");
+    GEL_WatchAdd("*0x7769,x","SPIDATC");
+    GEL_WatchAdd("*0x776A,x","SPIFFTXC");
+    GEL_WatchAdd("*0x776B,x","SPIFFRXC");
+    GEL_WatchAdd("*0x776C,x","SPIFFCTC");
+    GEL_WatchAdd("*0x776F,x","SPIPRIC");
+}
+hotmenu SPICCRC()
+{
+    GEL_WatchAdd("*0x7760,x","SPICCRC");
+}
+hotmenu SPICTLC()
+{
+    GEL_WatchAdd("*0x7761,x","SPICTLC");
+}
+hotmenu SPISTSC()
+{
+    GEL_WatchAdd("*0x7762,x","SPISTC");
+}
+hotmenu SPIBRRC()
+{
+    GEL_WatchAdd("*0x7764,x","SPIBRRC");
+}
+hotmenu SPIEMUC()
+{
+    GEL_WatchAdd("*0x7766,x","SPIEMUC");
+}
+hotmenu SPIRXBUFC()
+{
+    GEL_WatchAdd("*0x7767,x","SPIRXBUFC");
+}
+hotmenu SPITXBUFC()
+{
+    GEL_WatchAdd("*0x7768,x","SPITXBUFC");
+}
+hotmenu SPIDATC()
+{
+    GEL_WatchAdd("*0x7769,x","SPIDATC");
+}
+hotmenu All_SPI_FIFO_RegistersC()
+{
+    GEL_WatchAdd("*0x776A,x","SPIFFTXC");
+    GEL_WatchAdd("*0x776B,x","SPIFFRXC");
+    GEL_WatchAdd("*0x776C,x","SPIFFCTC");
+}
+hotmenu SPIPRIC()
+{
+    GEL_WatchAdd("*0x776F,x","SPIPRIC");
+}
+/********************************************************************/
+menuitem "Watch SPID Registers";                    
+
+hotmenu All_SPID_Regs()
+{
+    GEL_WatchAdd("*0x7780,x","SPICCRD");
+    GEL_WatchAdd("*0x7781,x","SPICTLD");
+    GEL_WatchAdd("*0x7782,x","SPISTD");
+    GEL_WatchAdd("*0x7784,x","SPIBRRD");
+    GEL_WatchAdd("*0x7786,x","SPIEMUD");
+    GEL_WatchAdd("*0x7787,x","SPIRXBUFD");
+    GEL_WatchAdd("*0x7788,x","SPITXBUFD");
+    GEL_WatchAdd("*0x7789,x","SPIDATD");
+    GEL_WatchAdd("*0x778A,x","SPIFFTXD");
+    GEL_WatchAdd("*0x778B,x","SPIFFRXD");
+    GEL_WatchAdd("*0x778C,x","SPIFFCTD");
+    GEL_WatchAdd("*0x778F,x","SPIPRID");
+}
+hotmenu SPICCRD()
+{
+    GEL_WatchAdd("*0x7780,x","SPICCRD");
+}
+hotmenu SPICTLD()
+{
+    GEL_WatchAdd("*0x7781,x","SPICTLD");
+}
+hotmenu SPISTSD()
+{
+    GEL_WatchAdd("*0x7782,x","SPISTD");
+}
+hotmenu SPIBRRD()
+{
+    GEL_WatchAdd("*0x7784,x","SPIBRRD");
+}
+hotmenu SPIEMUD()
+{
+    GEL_WatchAdd("*0x7786,x","SPIEMUD");
+}
+hotmenu SPIRXBUFD()
+{
+    GEL_WatchAdd("*0x7787,x","SPIRXBUFD");
+}
+hotmenu SPITXBUFD()
+{
+    GEL_WatchAdd("*0x7788,x","SPITXBUFD");
+}
+hotmenu SPIDATD()
+{
+    GEL_WatchAdd("*0x7789,x","SPIDATD");
+}
+hotmenu All_SPI_FIFO_RegistersD()
+{
+    GEL_WatchAdd("*0x778A,x","SPIFFTXD");
+    GEL_WatchAdd("*0x778B,x","SPIFFRXD");
+    GEL_WatchAdd("*0x778C,x","SPIFFCTD");
+}
+hotmenu SPIPRID()
+{
+    GEL_WatchAdd("*0x778F,x","SPIPRID");
+}
+/********************************************************************/
+/* Watchdog Timer Registers                                         */
+/********************************************************************/
+menuitem "Watch Watchdog Timer Registers";                    
+
+hotmenu All_Watchdog_Regs()
+{
+    GEL_WatchAdd("*0x7023,x","WDCNTR");
+    GEL_WatchAdd("*0x7025,x","WDKEY");
+    GEL_WatchAdd("*0x7029,x","WDCR");
+    GEL_WatchAdd("*0x7022,x","SCSR");
+}
+
+/********************************************************************/
+/* IIC Registers                                         */
+/********************************************************************/
+menuitem "IIC Registers";                    
+
+hotmenu All_IIC_Regs()
+{
+     GEL_WatchAdd("*0x7900,x","I2COAR");    
+     GEL_WatchAdd("*0x7901,x","I2CIER");    
+     GEL_WatchAdd("*0x7902,x","I2CSTR");    
+     GEL_WatchAdd("*0x7903,x","I2CCLKL");   
+     GEL_WatchAdd("*0x7904,x","I2CCLKH");   
+     GEL_WatchAdd("*0x7905,x","I2CCNT");    
+     GEL_WatchAdd("*0x7906,x","I2CDRR");    
+     GEL_WatchAdd("*0x7907,x","I2CSAR");    
+     GEL_WatchAdd("*0x7908,x","I2CDXR");    
+     GEL_WatchAdd("*0x7909,x","I2CMDR");    
+     GEL_WatchAdd("*0x790A,x","I2CISRC");   
+          
+     GEL_WatchAdd("*0x790C,x","I2CPSC");    
+      
+     GEL_WatchAdd("*0x7920,x","I2CFFTX");   
+     GEL_WatchAdd("*0x7921,x","I2CFFRX"); 
+}
+
+/*** End of file ***/
+

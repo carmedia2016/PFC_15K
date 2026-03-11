@@ -1,0 +1,100 @@
+; Code Composer Project File, Version 2.0 (do not modify or remove this line)
+
+[Project Settings]
+ProjectName="DSP280x"
+ProjectDir="F:\LI\PFC\PFC\"
+ProjectType=Executable
+CPUFamily=TMS320C28XX
+Tool="Compiler"
+Tool="CustomBuilder"
+Tool="Linker"
+Config="Debug"
+Config="Release"
+
+[Source Files]
+Source="INCLUDE\500VU1_constant.h"
+Source="INCLUDE\500VU1_isr.h"
+Source="INCLUDE\500VU1_macro.h"
+Source="INCLUDE\500VU1_main.h"
+Source="LIB\2803x_FlashAPI_BootROMSymbols.lib"
+Source="LIB\rts2800_ml.lib"
+Source="LIB\SFO_TI_Build_V6.lib"
+Source="SOURCE\500VU1_cal.c"
+Source="SOURCE\500VU1_Cla.asm"
+Source="SOURCE\500VU1_initial.c"
+Source="SOURCE\500VU1_Isr.c"
+Source="SOURCE\500VU1_main.c"
+Source="SOURCE\500VU1_start.c"
+Source="SOURCE\500VU1_vAdcTreatment.c"
+Source="SOURCE\500VU1_warnctrl.c"
+Source="SOURCE\BOOTSCI.c"
+Source="SOURCE\DSP2803x_Comp.c"
+Source="SOURCE\DSP2803x_CpuTimers.c"
+Source="SOURCE\DSP2803x_DefaultIsr.c"
+Source="SOURCE\DSP2803x_Gpio.c"
+Source="SOURCE\DSP2803x_MemCopy.c"
+Source="SOURCE\DSP2803x_PieCtrl.c"
+Source="SOURCE\DSP2803x_PieVect.c"
+Source="SOURCE\DSP2803x_Sci.c"
+Source="SOURCE\DSP2803x_SciCom.c"
+Source="SOURCE\DSP2803x_SysCtrl.c"
+Source="source\DSP280x_Adc.c"
+Source="SOURCE\DSP280x_CodeStartBranch.asm"
+Source="SOURCE\DSP280x_CSMPasswords.asm"
+Source="SOURCE\DSP280x_ECap.c"
+Source="source\DSP280x_EPwm.c"
+Source="source\DSP280x_GlobalVariableDefs.c"
+Source="SOURCE\DSP280x_I2C.c"
+Source="source\DSP280x_InitPeripherals.c"
+Source="source\DSP280x_usDelay.asm"
+Source="SOURCE\EntryVect.asm"
+Source="SOURCE\epromdata.c"
+Source="CMD\DSP2803x_Headers_nonBIOS.cmd"
+Source="CMD\F28035.cmd"
+
+["Debug" Settings]
+FinalBuildCmd=hex2000 500VU1.hcf
+FinalBuildCmd=ProcessBootImage280xx  28035  SciBootLoader_28035_500VU1.hex Debug\500VU1.hex Debug\750VU1.bin
+
+["Compiler" Settings: "Debug"]
+Options=-g -q -pdr -eaasm -fr"F:\LI\PFC\PFC\Debug" -fs"F:\LI\PFC\PFC\Debug" -i"F:\LI\PFC\PFC\include" -d"_DEBUG" -d"LARGE_MODEL" -ml -mt -v28 --cla_support=cla0
+
+["Compiler" Settings: "Release"]
+Options=-q -o3 -fr"F:\LI\PFC\PFC\Release" -d"LARGE_MODEL" -ml -v28
+
+["Linker" Settings: "Debug"]
+Options=-q -c -m".\Debug\750VU1.map" -o".\Debug\750VU1.out" -stack0x200 -w -x -i"F:\LI\PFC\PFC\LIB" -l"IQmath.lib" -l"rts2800_ml.lib" -l"2803x_FlashAPI_BootROMSymbols.lib"
+
+["Linker" Settings: "Release"]
+Options=-q -c -o".\Release\Example_280xGpioToggle.out" -x
+
+["INCLUDE\500VU1_constant.h" Settings: "Debug"]
+ExcludeFromBuild=true
+
+["INCLUDE\500VU1_constant.h" Settings: "Release"]
+ExcludeFromBuild=true
+
+["INCLUDE\500VU1_isr.h" Settings: "Debug"]
+ExcludeFromBuild=true
+
+["INCLUDE\500VU1_isr.h" Settings: "Release"]
+ExcludeFromBuild=true
+
+["INCLUDE\500VU1_macro.h" Settings: "Debug"]
+ExcludeFromBuild=true
+
+["INCLUDE\500VU1_macro.h" Settings: "Release"]
+ExcludeFromBuild=true
+
+["INCLUDE\500VU1_main.h" Settings: "Debug"]
+ExcludeFromBuild=true
+
+["INCLUDE\500VU1_main.h" Settings: "Release"]
+ExcludeFromBuild=true
+
+["CMD\DSP2803x_Headers_nonBIOS.cmd" Settings: "Release"]
+LinkOrder=1
+
+["CMD\F28035.cmd" Settings: "Release"]
+LinkOrder=1
+
